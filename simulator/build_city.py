@@ -66,7 +66,9 @@ def download_osm(bbox, target):
     query = f"""[out:xml][timeout:120];
 (way[highway~"^({ROAD_TYPES})(_link)?$"]({bbox});
  way[building]({bbox}););
-(._;>;);
+(._;>;)->.map;
+relation["type"="restriction"]({bbox})->.turn_restrictions;
+(.map;.turn_restrictions;);
 out body;"""
     body = urllib.parse.urlencode({"data": query}).encode()
     for url in OVERPASS_SERVERS:

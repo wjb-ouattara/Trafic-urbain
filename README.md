@@ -56,7 +56,7 @@ The message format is described in `docs/protocol.md`.
 
 - Trips are random. The demand is the highest the city absorbs without jamming, not real traffic counts.
 - SUMO moves a vehicle stuck for 10 minutes. The "Déblocages forcés" counter reports it.
-- OpenStreetMap turn restrictions are not downloaded.
+- Turn restrictions are only as complete as OpenStreetMap, and some cannot be applied by SUMO.
 - Traffic lights adapt to traffic but are not coordinated with each other.
 
 Map data © OpenStreetMap contributors (ODbL). Simulation: Eclipse SUMO.
