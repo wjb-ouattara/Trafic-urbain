@@ -1,0 +1,11 @@
+<!-- Default speeds in m/s, used only when OpenStreetMap gives no maxspeed.
+     SUMO assumes country roads (80 to 100 km/h); in a Moroccan city main roads are limited to 60 km/h.
+     Everything else (lanes, priority, allowed vehicles) still comes from SUMO's osmNetconvert.typ.xml. -->
+<types>
+    <type id="highway.primary" speed="16.67"/>
+    <type id="highway.primary_link" speed="13.89"/>
+    <type id="highway.secondary" speed="16.67"/>
+    <type id="highway.secondary_link" speed="13.89"/>
+    <type id="highway.tertiary" speed="16.67"/>
+    <type id="highway.tertiary_link" speed="13.89"/>
+</types>

@@ -1,54 +1,62 @@
-# Trafic urbain : simulateur et générateur de données
+# Urban traffic simulator and data generator
 
-SUMO fait rouler les véhicules, la page web montre la ville, et les capteurs simulés écrivent les données.
+SUMO moves the vehicles, a web page shows the city in 3D, and simulated sensors write the data.
 
-## Lancer
+## Quick start
 
-Python 3.10 ou plus récent.
+Python 3.10 or newer.
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate          # Windows : .venv\Scripts\activate
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-python -m simulateur.construire_ville      # Casablanca, secteur Twin Center / Maârif
-python -m simulateur.serveur               # puis ouvrir http://localhost:8000
+python -m simulator.build_city     # Casablanca, Twin Center / Maârif (about 2 minutes)
+python -m simulator.server         # then open http://localhost:8000
 ```
 
-Si OpenStreetMap est saturé, une petite ville finlandaise est fournie :
-`python -m simulateur.construire_ville --osm exemples/demo.osm`
+If port 8000 is already in use: `PORT=8001 python -m simulator.server`. The seed is set with `SEED=7`.
 
-Autre quartier : `--bbox sud,ouest,nord,est` (rester sous 2 km de côté pour commencer).
+If OpenStreetMap is overloaded, a small Finnish town is provided:
+`python -m simulator.build_city --osm examples/demo.osm`
 
-## Générer un jeu de données sans interface
+Another district: `--bbox south,west,north,east` (stay under 2 km wide to begin with).
+
+## Generate a dataset without any interface
 
 ```bash
-python -m simulateur.generer --minutes 60 --graine 1 --accidents 3
+python -m simulator.generate --minutes 60 --seed 1 --accidents 3
 ```
 
-## Fichiers produits (`data/executions/<date>-graine<N>/`)
+The same city, seed, options and SUMO version always give the same data.
 
-| Fichier | Contenu | Usage |
+## Output files (`data/runs/<date>-seed<N>/`)
+
+| File | Content | Usage |
 |---|---|---|
-| `observations.jsonl` | Mesures des capteurs : bruit, pertes, retards | Seule entrée autorisée du modèle |
-| `verite.jsonl` | Vitesse réelle par rue et par minute | Évaluation uniquement |
-| `evenements.jsonl` | Accidents, pannes, changements de demande | Analyse des scénarios |
+| `observations.jsonl` | Sensor measurements, with noise, losses and delays | The only input a model may use |
+| `ground_truth.jsonl` | Real speed per road and per minute | Evaluation only |
+| `events.jsonl` | Commands, accidents, sensor failures, demand changes | Scenario analysis |
 
-`heure_mesure` est l'instant mesuré, `heure_arrivee` celui où la donnée atteint le système.
-Les deux sont en secondes simulées. Les lignes sont dans l'ordre d'arrivée.
+`measured_at` is when the measurement was taken, `arrived_at` when it reaches the system.
+Both are in simulated seconds. Lines are written in arrival order.
 
 ## Code
 
-- `construire_ville.py` : OpenStreetMap vers réseau SUMO, capteurs, trajets, calibrage du débit
-- `moteur.py` : simulation, capteurs, accidents
-- `serveur.py` : boucle temps réel et WebSocket
-- `generer.py` : génération rapide sans interface
-- `web/` : carte 3D avec deck.gl
+- `simulator/build_city.py`: OpenStreetMap to SUMO network, sensors, trips, demand calibration
+- `simulator/urban_speeds.typ.xml`: default speed limits when OpenStreetMap gives none
+- `simulator/engine.py`: simulation, sensors, accidents
+- `simulator/server.py`: real-time loop and WebSocket
+- `simulator/generate.py`: fast generation without any interface
+- `web/`: 3D map with deck.gl (the interface is in French)
 
-## Limites connues
+The message format is described in `docs/protocol.md`.
 
-- Les trajets sont aléatoires et le débit est calibré pour rester fluide, pas sur des comptages réels.
-- Un véhicule bloqué 10 minutes est déplacé par SUMO. Le compteur « Déblocages forcés » le signale.
-- Les restrictions de virage d'OpenStreetMap ne sont pas téléchargées.
+## Known limits
 
-Données cartographiques © contributeurs OpenStreetMap (ODbL). Simulation : Eclipse SUMO.
+- Trips are random. The demand is the highest the city absorbs without jamming, not real traffic counts.
+- SUMO moves a vehicle stuck for 10 minutes. The "Déblocages forcés" counter reports it.
+- OpenStreetMap turn restrictions are not downloaded.
+- Traffic lights adapt to traffic but are not coordinated with each other.
+
+Map data © OpenStreetMap contributors (ODbL). Simulation: Eclipse SUMO.
