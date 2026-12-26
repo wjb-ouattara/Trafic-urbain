@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Trafic urbain</title>
+<style>
+:root{--fond:#10151b;--panneau:#19212aee;--trait:#33404d;--texte:#eef2f5;--doux:#a5b3c0;--accent:#ffc247}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;background:var(--fond);color:var(--texte);font:14px/1.4 system-ui,sans-serif}
+#carte{position:absolute;inset:0}
+aside{position:absolute;top:16px;left:16px;width:272px;max-height:calc(100vh - 32px);overflow:auto;background:var(--panneau);border:1px solid var(--trait);border-radius:10px;padding:16px}
+#horloge{font-size:32px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.doux{color:var(--doux);font-size:13px}
+dl{display:grid;grid-template-columns:1fr auto;gap:5px 10px;margin:14px 0}
+dt{color:var(--doux)}dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
+fieldset{border:0;border-top:1px solid var(--trait);margin:0;padding:12px 0}
+legend{padding:0 8px 0 0;font-weight:600}
+.rang{display:flex;gap:6px}.rang>*{flex:1}
+button{font:inherit;color:var(--texte);background:#25303b;border:1px solid var(--trait);border-radius:6px;padding:7px 8px;cursor:pointer}
+button:hover{background:#304050}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1c1503;font-weight:600}
+label{display:block;margin-top:10px}input[type=range]{width:100%;accent-color:var(--accent)}
+#legende{height:8px;border-radius:4px;background:linear-gradient(90deg,#e5484d,#f5a524,#3fb984);margin:10px 0 4px}
+.bouts{display:flex;justify-content:space-between}
+#message{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panneau);border:1px solid var(--trait);border-radius:8px;padding:10px 16px;opacity:0;transition:opacity .2s;pointer-events:none}
+#message.vu{opacity:1}
+@media(max-width:640px){aside{top:auto;bottom:0;left:0;width:100%;max-height:45vh;border-radius:10px 10px 0 0}}
+</style>
+</head>
+<body>
+<div id="carte"></div>
+<aside>
+  <div id="horloge">00:00:00</div>
+  <div class="doux" id="etat">Connexion…</div>
+  <dl>
+    <dt>Véhicules</dt><dd id="s-vehicules">–</dd>
+    <dt>Vitesse moyenne</dt><dd id="s-vitesse">–</dd>
+    <dt>À l'arrêt</dt><dd id="s-arretes">–</dd>
+    <dt>Mesures reçues</dt><dd id="s-observations">–</dd>
+    <dt title="Véhicules coincés plus de 10 min que SUMO a déplacés">Déblocages forcés</dt><dd id="s-teleports">–</dd>
+  </dl>
+  <fieldset><legend>Temps</legend>
+    <div class="rang" id="vitesses">
+      <button data-v="1">×1</button><button data-v="5">×5</button><button data-v="10">×10</button><button data-v="20">×20</button>
+    </div>
+    <div class="rang" style="margin-top:6px"><button id="pause">Pause</button><button id="relancer">Relancer</button></div>
+  </fieldset>
+  <fieldset><legend>Au clic sur la carte</legend>
+    <div class="rang" id="modes">
+      <button data-m="accident" aria-pressed="true">Accident</button><button data-m="capteur" aria-pressed="false">Panne capteur</button>
+    </div>
+    <label><input type="checkbox" id="toutes" checked> Bloquer toutes les voies du sens</label>
+    <button id="degager" style="width:100%;margin-top:10px">Dégager les accidents</button>
+  </fieldset>
+  <fieldset><legend>Demande</legend>
+    <label style="margin-top:0"><span id="d-texte">×1,0</span><input type="range" id="demande" min="0" max="3" step="0.1" value="1"></label>
+  </fieldset>
+  <div id="legende"></div>
+  <div class="bouts doux"><span>bloqué</span><span>fluide</span></div>
+</aside>
+<div class="doux" style="position:absolute;right:12px;bottom:8px;font-size:12px">© contributeurs OpenStreetMap, simulation SUMO</div>
+<div id="message" role="status"></div>
+<script src="vendor/deck.gl.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
