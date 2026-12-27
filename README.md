@@ -68,6 +68,24 @@ events:                      # same actions as the live commands
 
 In the browser, moving the demand slider replaces the scenario curve until the next restart.
 
+## 3D view in Unity (optional)
+
+Unity 6.7 LTS (6000.7.1f1). Unity only displays the traffic: the simulator runs the same without it.
+
+1. In Unity Hub: **Projects > Add > Add project from disk**, choose the `unity/` folder, then open it.
+2. Open `Assets/Traffic/Scenes/City`.
+3. Start the server on port 8001: `PORT=8001 python -m simulator.server`.
+4. Press **Play**.
+
+| Control | Action |
+|---|---|
+| Arrows, or WASD (ZQSD on AZERTY) | Move |
+| Q and E (A and E on AZERTY) | Turn |
+| Mouse wheel | Zoom |
+
+To use another port, select the `Traffic` object and change **Server Address**. If the scene is damaged, the menu
+**Traffic > Create Scene** builds it again. Tests: **Window > General > Test Runner > EditMode > Run All**.
+
 ## Tests
 
 ```bash
@@ -98,6 +116,7 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `simulator/scenario.py`: scenario files, replay and execution
 - `simulator/generate.py`: fast generation without any interface
 - `simulator/compare.py`: traffic difference between two runs
+- `unity/Assets/Traffic/`: 3D view (`Scripts`), scene creation menu (`Editor`) and tests (`Tests`)
 - `web/`: 3D map with deck.gl (the interface is in French)
 
 The message format is described in `docs/protocol.md`.

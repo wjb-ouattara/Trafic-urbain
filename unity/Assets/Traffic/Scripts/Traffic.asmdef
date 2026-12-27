@@ -1,0 +1,6 @@
+{
+    "name": "Traffic",
+    "rootNamespace": "Traffic",
+    "references": ["Unity.InputSystem"],
+    "autoReferenced": true
+}

@@ -2,3 +2,16 @@ data/
 __pycache__/
 .venv/
 .pytest_cache/
+
+# Unity: everything the editor can rebuild
+unity/Library/
+unity/Temp/
+unity/Logs/
+unity/obj/
+unity/Build/
+unity/UserSettings/
+unity/*.csproj
+unity/*.sln
+unity/*.slnx
+unity/.vs/
+unity/.vscode/

@@ -1,0 +1,43 @@
+using Newtonsoft.Json;
+using NUnit.Framework;
+
+namespace Traffic.Tests
+{
+    public class ProtocolTests
+    {
+        // shortened copy of a real message, plus one unknown field
+        const string Frame = @"{""type"":""frame"",""t"":61.5,""vehicles"":[[""12"",-7.63,33.58,90,42,""van""],
+            [""13"",-7.64,33.59,0,0,""accident"",""added later""]],""flow"":[-1.0,0.5],
+            ""traffic_lights"":[[-7.63,33.58,""G""],[-7.63,33.58,""r""]],
+            ""accidents"":[{""lon"":-7.64,""lat"":33.59,""name"":""x"",""duration"":600,""started_at"":null}],
+            ""sensors"":{""a"":[null,0,60.0]},""failed_sensors"":[],
+            ""stats"":{""vehicles"":2,""mean_speed_kmh"":21.5,""stopped"":1},""speed"":1,""actual_speed"":1.0,
+            ""paused"":false,""scenario"":null,""clock"":25261.5,""finished"":false,""new_field"":[1,2]}";
+
+        [Test]
+        public void ReadsAFrame()
+        {
+            var frame = JsonConvert.DeserializeObject<TrafficFrame>(Frame);
+            Assert.AreEqual(61.5, frame.Time);
+            Assert.AreEqual(2, frame.Vehicles.Length);
+            Assert.AreEqual("12", frame.Vehicles[0].Id);
+            Assert.AreEqual(-7.63, frame.Vehicles[0].Lon);
+            Assert.AreEqual(90, frame.Vehicles[0].Angle);
+            Assert.AreEqual("van", frame.Vehicles[0].Type);
+            Assert.AreEqual("accident", frame.Vehicles[1].Type);
+            Assert.AreEqual('r', frame.TrafficLights[1].State);
+            Assert.IsNull(frame.Accidents[0].StartedAt);
+            Assert.AreEqual(1, frame.Stats.Stopped);
+        }
+
+        [Test]
+        public void DescribesTheState()
+        {
+            var frame = JsonConvert.DeserializeObject<TrafficFrame>(Frame);
+            Assert.AreEqual("07:01:01", StatusPanel.FormatClock(frame.Clock));
+            StringAssert.StartsWith("Simulation libre", StatusPanel.Describe(frame, true, "host"));
+            StringAssert.Contains("21,5 km/h", StatusPanel.Describe(frame, true, "host"));
+            StringAssert.StartsWith("Pas de connexion à host", StatusPanel.Describe(frame, false, "host"));
+        }
+    }
+}
