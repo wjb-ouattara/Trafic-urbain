@@ -12,6 +12,7 @@ namespace Traffic
         {
             public MeshRenderer Renderer;
             public string Type;
+            public float SpeedKmh;
             public Vector3 Size, From, To;          // positions of the front bumper
             public float FromAngle, ToAngle;
             public int LastFrame;
@@ -68,6 +69,7 @@ namespace Traffic
                 }
                 vehicle.To = target;
                 vehicle.ToAngle = state.Angle;
+                vehicle.SpeedKmh = state.SpeedKmh;
                 vehicle.LastFrame = frameNumber;
                 if (vehicle.Type != state.Type)
                 {
@@ -108,6 +110,38 @@ namespace Traffic
         {
             rotation = Quaternion.Euler(0, angle, 0);
             centre = front - rotation * Vector3.forward * (size.z / 2) + Vector3.up * (size.y / 2 + 0.2f);
+        }
+
+        /// <summary>Id of the vehicle under the mouse, or null.</summary>
+        public string Pick(Ray ray, float margin)
+        {
+            string best = null;
+            float bestDistance = float.MaxValue;
+            foreach (KeyValuePair<string, Vehicle> entry in vehicles)
+            {
+                float? distance = CubePicker.Distance(ray, entry.Value.Renderer.transform, margin);
+                if (distance >= bestDistance || distance == null) continue;
+                bestDistance = distance.Value;
+                best = entry.Key;
+            }
+            return best;
+        }
+
+        /// <summary>Displayed position; false when the vehicle has left the city.</summary>
+        public bool TryGetPose(string id, out Vector3 centre, out float angle)
+        {
+            bool found = vehicles.TryGetValue(id, out Vehicle vehicle);
+            centre = found ? vehicle.Renderer.transform.position : Vector3.zero;
+            angle = found ? vehicle.Renderer.transform.eulerAngles.y : 0;
+            return found;
+        }
+
+        public bool TryGetState(string id, out string type, out float speedKmh)
+        {
+            bool found = vehicles.TryGetValue(id, out Vehicle vehicle);
+            type = found ? vehicle.Type : null;
+            speedKmh = found ? vehicle.SpeedKmh : 0;
+            return found;
         }
 
         public void Clear()

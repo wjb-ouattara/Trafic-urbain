@@ -7,25 +7,33 @@ namespace Traffic
     /// <summary>Builds the static city as a few large meshes: far cheaper to draw than thousands of objects.</summary>
     public static class CityMeshes
     {
-        const float LaneWidth = 3.2f;
+        public const float LaneWidth = 3.2f;
         const float Overlap = 0.4f;                                 // hides the thin gaps between neighbouring roads
-        const float JunctionHeight = 0.1f, RoadHeight = 0.2f;       // slightly apart, to avoid flickering
+        const float JunctionHeight = 0.1f, RoadHeight = 0.2f, HighlightHeight = 0.3f;       // slightly apart, to avoid flickering
 
         public static Mesh Roads(CityMap map, GeoConverter geo)
         {
             var mesh = new MeshData();
-            foreach (Road road in map.Roads)
-            {
-                List<Vector2> path = geo.ToGround(road.Path, closed: false);
-                if (path.Count >= 2)
-                {
-                    path[0] -= (path[1] - path[0]).normalized * Overlap;
-                    int last = path.Count - 1;
-                    path[last] += (path[last] - path[last - 1]).normalized * Overlap;
-                    mesh.AddRibbon(path, road.Lanes * LaneWidth + Overlap, RoadHeight);
-                }
-            }
+            foreach (Road road in map.Roads) AddRoad(mesh, road, geo, RoadHeight);
             return mesh.ToMesh("Roads");
+        }
+
+        /// <summary>One road, just above the others, to highlight it.</summary>
+        public static Mesh SingleRoad(Road road, GeoConverter geo)
+        {
+            var mesh = new MeshData();
+            AddRoad(mesh, road, geo, HighlightHeight);
+            return mesh.ToMesh("Highlighted road");
+        }
+
+        static void AddRoad(MeshData mesh, Road road, GeoConverter geo, float height)
+        {
+            List<Vector2> path = geo.ToGround(road.Path, closed: false);
+            if (path.Count < 2) return;
+            path[0] -= (path[1] - path[0]).normalized * Overlap;
+            int last = path.Count - 1;
+            path[last] += (path[last] - path[last - 1]).normalized * Overlap;
+            mesh.AddRibbon(path, road.Lanes * LaneWidth + Overlap, height);
         }
 
         public static Mesh Junctions(CityMap map, GeoConverter geo)

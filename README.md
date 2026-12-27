@@ -70,7 +70,7 @@ In the browser, moving the demand slider replaces the scenario curve until the n
 
 ## 3D view in Unity (optional)
 
-Unity 6.7 LTS (6000.7.1f1). Unity only displays the traffic: the simulator runs the same without it.
+Unity 6.7 LTS (6000.7.1f1). Unity displays the traffic and sends commands to the server: the simulator runs the same without it.
 
 1. In Unity Hub: **Projects > Add > Add project from disk**, choose the `unity/` folder, then open it.
 2. Open `Assets/Traffic/Scenes/City`.
@@ -79,9 +79,17 @@ Unity 6.7 LTS (6000.7.1f1). Unity only displays the traffic: the simulator runs 
 
 | Control | Action |
 |---|---|
+| Click on a road | Create a 10-minute accident there |
+| Click on a sensor (blue cube) | Make it fail, or repair it (black cube) |
+| Click on a vehicle | Follow it |
+| Delete | Clear all accidents |
+| V | Accidents block one lane, or all lanes of the direction |
+| F | Free camera on or off |
+| Escape | Back to the overview |
 | Arrows, or WASD (ZQSD on AZERTY) | Move |
-| Q and E (A and E on AZERTY) | Turn |
+| Q and E (A and E on AZERTY) | Turn; down and up with the free camera |
 | Mouse wheel | Zoom |
+| Right button held, Shift | Look around, go faster (free camera) |
 
 To use another port, select the `Traffic` object and change **Server Address**. If the scene is damaged, the menu
 **Traffic > Create Scene** builds it again. Tests: **Window > General > Test Runner > EditMode > Run All**.
@@ -126,6 +134,7 @@ The message format is described in `docs/protocol.md`.
 - Trips are random. The demand is the highest the city absorbs without jamming, not real traffic counts.
 - SUMO moves a vehicle stuck for 10 minutes. The "Déblocages forcés" counter reports it.
 - Turn restrictions are only as complete as OpenStreetMap, and some cannot be applied by SUMO.
+- In Unity, clicks go through buildings: a road or a sensor hidden behind one can still be selected.
 - Traffic lights adapt to traffic but are not coordinated with each other.
 
 Map data © OpenStreetMap contributors (ODbL). Simulation: Eclipse SUMO.

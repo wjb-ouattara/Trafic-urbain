@@ -38,7 +38,7 @@ namespace Traffic.EditorTools
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.45f, 0.5f, 0.58f);
 
-            var camera = new GameObject("Main Camera", typeof(Camera), typeof(OverviewCamera)) { tag = "MainCamera" };
+            var camera = new GameObject("Main Camera", typeof(Camera), typeof(CityCamera)) { tag = "MainCamera" };
             var lens = camera.GetComponent<Camera>();
             lens.clearFlags = CameraClearFlags.SolidColor;
             lens.backgroundColor = new Color(0.62f, 0.72f, 0.82f);
@@ -46,8 +46,8 @@ namespace Traffic.EditorTools
             lens.farClipPlane = 8000;
             lens.fieldOfView = 50;
 
-            var traffic = new GameObject("Traffic", typeof(TrafficScene), typeof(StatusPanel)).GetComponent<TrafficScene>();
-            traffic.overviewCamera = camera.GetComponent<OverviewCamera>();
+            var traffic = new GameObject("Traffic", typeof(TrafficScene), typeof(StatusPanel), typeof(TrafficControls)).GetComponent<TrafficScene>();
+            traffic.cityCamera = camera.GetComponent<CityCamera>();
             traffic.cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             traffic.materials = new TrafficMaterials
             {
@@ -62,6 +62,9 @@ namespace Traffic.EditorTools
                 Red = Bright("Red", 1, 0.08f, 0.1f),
                 Yellow = Bright("Yellow", 1, 0.78f, 0.1f),
                 Green = Bright("Green", 0.1f, 0.9f, 0.35f),
+                Sensor = Bright("Sensor", 0.1f, 0.85f, 1),
+                FailedSensor = Bright("Failed Sensor", 0.05f, 0.05f, 0.07f),
+                Highlight = SeeThrough("Highlight", 1, 0.3f, 0.65f, 0.55f),
             };
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -79,6 +82,19 @@ namespace Traffic.EditorTools
         /// <summary>Same colour in the light and in the shade.</summary>
         static Material Bright(string name, float r, float g, float b) =>
             LoadOrCreate(name, "Universal Render Pipeline/Unlit", new Color(r, g, b));
+
+        static Material SeeThrough(string name, float r, float g, float b, float opacity)
+        {
+            Material material = LoadOrCreate(name, "Universal Render Pipeline/Unlit", new Color(r, g, b, opacity));
+            material.SetFloat("_Surface", 1);       // what the "Transparent" choice of the inspector sets
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)RenderQueue.Transparent;
+            return material;
+        }
 
         static Material LoadOrCreate(string name, string shader, Color color)
         {

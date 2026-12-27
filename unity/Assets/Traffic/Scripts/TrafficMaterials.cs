@@ -10,6 +10,7 @@ namespace Traffic
         public Material Ground, Road, Junction, Building;
         public Material Car, Van, Motorcycle, Truck;
         public Material Red, Yellow, Green;
+        public Material Sensor, FailedSensor, Highlight;
 
         public Material ForVehicle(string type)
         {

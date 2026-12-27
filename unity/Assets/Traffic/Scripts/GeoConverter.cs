@@ -45,6 +45,12 @@ namespace Traffic
             return new Vector3((float)((lon - centreLon) * metresPerLon), height, (float)((lat - centreLat) * metresPerLat));
         }
 
+        public void ToLonLat(Vector3 world, out double lon, out double lat)
+        {
+            lon = centreLon + world.x / metresPerLon;
+            lat = centreLat + world.z / metresPerLat;
+        }
+
         /// <summary>Points on the ground (x = east, y = north), without repeated points nor the closing point.</summary>
         public List<Vector2> ToGround(double[][] points, bool closed)
         {

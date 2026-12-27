@@ -10,20 +10,35 @@ namespace Traffic
     {
         [JsonProperty("roads")] public Road[] Roads = Array.Empty<Road>();
         [JsonProperty("junctions")] public double[][][] Junctions = Array.Empty<double[][]>();
+        [JsonProperty("sensors")] public Sensor[] Sensors = Array.Empty<Sensor>();
         [JsonProperty("buildings")] public Building[] Buildings = Array.Empty<Building>();
     }
 
     public class Road
     {
         [JsonProperty("id")] public string Id;
+        [JsonProperty("name")] public string Name;
         [JsonProperty("path")] public double[][] Path;      // [lon, lat] points
         [JsonProperty("lanes")] public int Lanes;
+    }
+
+    public class Sensor
+    {
+        [JsonProperty("road")] public string Road;
+        [JsonProperty("position")] public double[] Position;
     }
 
     public class Building
     {
         [JsonProperty("footprint")] public double[][] Footprint;
         [JsonProperty("height")] public float Height;
+    }
+
+    /// <summary>Answer to a command, to show to the user.</summary>
+    public class ServerMessage
+    {
+        [JsonProperty("type")] public string Type;
+        [JsonProperty("text")] public string Text;
     }
 
     public class TrafficFrame
@@ -38,6 +53,7 @@ namespace Traffic
         [JsonProperty("vehicles")] public VehicleState[] Vehicles = Array.Empty<VehicleState>();
         [JsonProperty("traffic_lights")] public LightState[] TrafficLights = Array.Empty<LightState>();
         [JsonProperty("accidents")] public AccidentState[] Accidents = Array.Empty<AccidentState>();
+        [JsonProperty("failed_sensors")] public string[] FailedSensors = Array.Empty<string>();
         [JsonProperty("stats")] public Statistics Stats = new Statistics();
     }
 
@@ -62,6 +78,7 @@ namespace Traffic
         public string Id;
         public double Lon, Lat;
         public float Angle;         // degrees, 0 = north, clockwise
+        public float SpeedKmh;
         public string Type;
     }
 
@@ -77,16 +94,15 @@ namespace Traffic
     {
         protected override VehicleState ReadItems(JsonReader reader)
         {
-            var vehicle = new VehicleState
+            return new VehicleState
             {
                 Id = reader.ReadAsString(),
                 Lon = Number(reader),
                 Lat = Number(reader),
                 Angle = (float)Number(reader),
+                SpeedKmh = (float)Number(reader),
+                Type = reader.ReadAsString(),
             };
-            Number(reader);         // speed, not displayed yet
-            vehicle.Type = reader.ReadAsString();
-            return vehicle;
         }
     }
 
