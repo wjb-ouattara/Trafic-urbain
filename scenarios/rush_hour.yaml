@@ -1,0 +1,11 @@
+# Morning rush hour: demand rises, stays high, then falls.
+# A factor of 1 is the calibrated demand, already close to what the city can absorb.
+name: Heure de pointe
+seed: 42
+start_time: "07:00"
+duration_minutes: 120
+demand:
+  - {at: "07:00", factor: 0.5}
+  - {at: "07:45", factor: 1.1}
+  - {at: "08:15", factor: 1.1}
+  - {at: "09:00", factor: 0.6}

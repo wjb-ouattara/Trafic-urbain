@@ -87,6 +87,23 @@ out body;"""
              "openstreetmap.org (Export button) and use --osm file.osm")
 
 
+def build_network(osm_file):
+    network = CITY_DIR / "city.net.xml"
+    run_command([sumolib.checkBinary("netconvert"), "--osm-files", osm_file, "-o", network,
+                 "--type-files", f"{SUMO_HOME / 'data' / 'typemap' / 'osmNetconvert.typ.xml'},{URBAN_SPEEDS}",
+                 "--keep-edges.by-vclass", "passenger", "--keep-edges.components", "1",
+                 "--geometry.remove", "--ramps.guess", "--junctions.join",
+                 # no --tls.join: it merged distant lights into one with a 385 s cycle, which blocked the city
+                 "--tls.guess-signals",
+                 "--tls.default-type", "actuated", "--output.street-names"])
+    return sumolib.net.readNet(str(network))
+
+
+def write_vehicle_types():
+    (CITY_DIR / "vehicle_types.add.xml").write_text(VEHICLE_TYPES)
+    (CITY_DIR / "accident.add.xml").write_text(ACCIDENT_TYPE)
+
+
 def parse_number(text):
     try:
         return float(str(text).replace(",", ".").split()[0])
@@ -160,17 +177,17 @@ def worst_stopped_share(routes_file, minutes=60):
     return worst
 
 
-def try_flow(flow, hours, seed, folder):
-    return worst_stopped_share(generate_routes(flow, hours, seed, folder))
+def try_flow(flow, seed, folder):
+    return worst_stopped_share(generate_routes(flow, 1, seed, folder))
 
 
-def calibrate_demand(reference_flow, hours, seed):
+def calibrate_demand(reference_flow, seed):
     """Keep the highest flow the city can absorb: more would block it without any accident."""
     flows = [round(reference_flow * factor) for factor in FLOW_FACTORS]
     work_dir = CITY_DIR / "calibration"
     print(f"Calibration: trying {flows[0]} to {flows[-1]} vehicles/h")
     with ProcessPoolExecutor(CALIBRATION_WORKERS) as pool:
-        trials = [pool.submit(try_flow, flow, hours, seed, work_dir / str(flow)) for flow in flows]
+        trials = [pool.submit(try_flow, flow, seed, work_dir / str(flow)) for flow in flows]
         shares = [trial.result() for trial in trials]
     selected = None
     for flow, share in zip(flows, shares):
@@ -182,7 +199,6 @@ def calibrate_demand(reference_flow, hours, seed):
     if selected is None:
         selected = flows[0]
         print("  WARNING: the city is still saturated, run again with a lower --flow")
-    shutil.copy(work_dir / str(selected) / "routes.rou.xml", CITY_DIR / "routes.rou.xml")
     shutil.rmtree(work_dir)
     return selected
 
@@ -193,7 +209,7 @@ def main():
     parser.add_argument("--osm", type=Path, help=".osm file already downloaded")
     parser.add_argument("--flow", type=int, default=3000,
                         help="reference vehicles per hour; calibration searches from half to 2.5 times this value")
-    parser.add_argument("--hours", type=float, default=4, help="duration of the generated demand")
+    parser.add_argument("--hours", type=float, default=24, help="duration of the generated demand")
     parser.add_argument("--coverage", type=float, default=0.4, help="share of roads equipped with a sensor")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
@@ -204,21 +220,15 @@ def main():
         download_osm(args.bbox, osm_file)
 
     print("Building the road network")
-    network = CITY_DIR / "city.net.xml"
-    run_command([sumolib.checkBinary("netconvert"), "--osm-files", osm_file, "-o", network,
-                 "--type-files", f"{SUMO_HOME / 'data' / 'typemap' / 'osmNetconvert.typ.xml'},{URBAN_SPEEDS}",
-                 "--keep-edges.by-vclass", "passenger", "--keep-edges.components", "1",
-                 "--geometry.remove", "--ramps.guess", "--junctions.join",
-                 # no --tls.join: it merged distant lights into one with a 385 s cycle, which blocked the city
-                 "--tls.guess-signals",
-                 "--tls.default-type", "actuated", "--output.street-names"])
-    net = sumolib.net.readNet(str(network))
+    net = build_network(osm_file)
 
     print("Placing the sensors")
     sensor_count = place_sensors(net, CITY_DIR / "sensors.add.xml", args.coverage, args.seed)
-    (CITY_DIR / "vehicle_types.add.xml").write_text(VEHICLE_TYPES)
-    (CITY_DIR / "accident.add.xml").write_text(ACCIDENT_TYPE)
-    flow = calibrate_demand(args.flow, args.hours, args.seed)
+    write_vehicle_types()
+    flow = calibrate_demand(args.flow, args.seed)
+    print(f"Generating {args.hours:g} h of trips")
+    generate_routes(flow, args.hours, args.seed, CITY_DIR)
+    (CITY_DIR / "city.json").write_text(json.dumps({"flow": flow, "hours": args.hours}))
 
     building_count = extract_buildings(osm_file, CITY_DIR / "buildings.json")
     print(f"\nCity ready: {len(net.getEdges())} road segments, {len(net.getTrafficLights())} traffic lights, "

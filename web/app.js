@@ -54,7 +54,7 @@ const createMap = initialViewState => new DeckGL({
     if (layer.id === "roads") text = `${o.name || "Rue sans nom"}\nLimite ${o.speed_limit_kmh} km/h`;
     if (layer.id === "sensors") {
       const measure = currentFrame?.sensors[o.road], failed = currentFrame?.failed_sensors.includes(o.road);
-      text = failed ? "Capteur en panne" : measure ? `Capteur, mesure de ${formatTime(measure[2])}\n${measure[1]} véhicules/min\n${measure[0] == null ? "vitesse inconnue" : measure[0] + " km/h"}` : "Capteur : aucune mesure encore";
+      text = failed ? "Capteur en panne" : measure ? `Capteur, mesure de ${formatTime(measure[2] + currentFrame.clock - currentFrame.t)}\n${measure[1]} véhicules/min\n${measure[0] == null ? "vitesse inconnue" : measure[0] + " km/h"}` : "Capteur : aucune mesure encore";
     }
     if (layer.id === "vehicles") text = VEHICLE_LABELS[o.type] + (o.type === "accident" ? "" : `\n${o.speed} km/h`);
     return text && {text, style: {background: "#19212a", color: "#eef2f5", borderRadius: "6px", font: "13px system-ui"}};
@@ -91,7 +91,7 @@ function draw() {
   ]});
 }
 
-const formatTime = t => [t / 3600, t / 60 % 60, t % 60].map(x => String(Math.floor(x)).padStart(2, "0")).join(":");
+const formatTime = t => [t / 3600 % 24, t / 60 % 60, t % 60].map(x => String(Math.floor(x)).padStart(2, "0")).join(":");
 const formatNumber = n => n.toLocaleString("fr-FR");
 let messageTimer;
 function showMessage(text) {
@@ -101,9 +101,10 @@ function showMessage(text) {
 const send = command => socket?.readyState === 1 ? socket.send(JSON.stringify(command)) : showMessage("Simulation déconnectée");
 
 function updatePanel(frame) {
-  $("clock").textContent = formatTime(frame.t);
+  $("clock").textContent = formatTime(frame.clock);
+  $("scenario").textContent = frame.scenario ?? "Simulation libre";
   const pending = frame.accidents.some(a => a.started_at == null);
-  $("status").textContent = frame.paused ? "En pause" : `Temps simulé, vitesse réelle ×${formatNumber(frame.actual_speed)}` + (pending ? ". Accident en attente de place" : "");
+  $("status").textContent = frame.finished ? "Scénario terminé" : frame.paused ? "En pause" : `Temps simulé, vitesse réelle ×${formatNumber(frame.actual_speed)}` + (pending ? ". Accident en attente de place" : "");
   for (const key of ["vehicles", "stopped", "observations", "teleports"]) $("stat-" + key).textContent = formatNumber(frame.stats[key]);
   $("stat-mean-speed").textContent = formatNumber(frame.stats.mean_speed_kmh) + " km/h";
   $("pause").textContent = frame.paused ? "Reprendre" : "Pause";
@@ -113,7 +114,7 @@ function updatePanel(frame) {
 const updateDemandLabel = () => $("demand-label").textContent = "×" + (+$("demand").value).toLocaleString("fr-FR", {minimumFractionDigits: 1});
 
 function connect() {
-  socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?client=web`);
   socket.onmessage = e => {
     const message = JSON.parse(e.data);
     if (message.type === "message") return showMessage(message.text);

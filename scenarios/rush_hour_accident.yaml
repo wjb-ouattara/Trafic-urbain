@@ -1,0 +1,14 @@
+# rush_hour.yaml with one accident at the busiest moment: compare the two to measure its effect.
+# A factor of 1 is the calibrated demand, already close to what the city can absorb.
+name: Accident en heure de pointe
+seed: 42
+start_time: "07:00"
+duration_minutes: 120
+demand:
+  - {at: "07:00", factor: 0.5}
+  - {at: "07:45", factor: 1.1}
+  - {at: "08:15", factor: 1.1}
+  - {at: "09:00", factor: 0.6}
+events:
+  # Boulevard Mohamed Zerktouni, all lanes of one direction, 20 minutes
+  - {at: "07:50", action: create_accident, lon: -7.629919, lat: 33.585681, duration: 1200, all_lanes: true}

@@ -1,0 +1,206 @@
+"""Scenarios and replays.
+
+Both boil down to the same thing: a seed, a duration and a schedule of dated commands.
+ScenarioRunner plays them, for the live server as well as for the generator.
+"""
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from .commands import apply_command, finite_number, parse_command
+from .engine import SimulationEngine
+
+DEMAND_UPDATE_PERIOD = 60    # the demand curve is applied once per simulated minute
+SCENARIO_FIELDS = {"name", "description", "seed", "start_time", "duration_minutes", "demand", "events"}
+
+
+class ScenarioError(ValueError):
+    pass
+
+
+@dataclass
+class Scenario:
+    name: str | None = None
+    seed: int = 42
+    start_time: int = 0                 # clock time at t = 0, in seconds after midnight
+    duration: float | None = None       # simulated seconds, None = no end
+    schedule: list = field(default_factory=list)     # (time, origin, command), in execution order
+    fingerprint: dict | None = None     # replay only: the city and SUMO version of the original run
+
+
+# ---------- YAML scenarios ----------
+def parse_clock(value):
+    """"07:30" -> seconds after midnight. Hours may exceed 24 for a scenario running past midnight."""
+    if not isinstance(value, str) or not re.fullmatch(r"\d{1,2}:[0-5]\d", value):
+        raise ScenarioError(f'time expected as "HH:MM" with quotes, got {value!r}')
+    hours, minutes = value.split(":")
+    return int(hours) * 3600 + int(minutes) * 60
+
+
+def demand_schedule(points, duration):
+    """Turn a list of (time, factor) into one set_demand per minute, with straight lines between points."""
+    commands, previous = [], None
+    for t in range(0, int(duration), DEMAND_UPDATE_PERIOD):
+        before = [p for p in points if p[0] <= t]
+        after = [p for p in points if p[0] > t]
+        if not before:
+            factor = after[0][1]
+        elif not after:
+            factor = before[-1][1]
+        else:
+            (t0, f0), (t1, f1) = before[-1], after[0]
+            factor = f0 + (f1 - f0) * (t - t0) / (t1 - t0)
+        factor = round(factor, 3)
+        if factor != previous:
+            commands.append((t, "scenario", parse_command({"action": "set_demand", "factor": factor})))
+            previous = factor
+    return commands
+
+
+def parse_scenario(data):
+    if not isinstance(data, dict):
+        raise ScenarioError("the file must contain fields such as name, seed and duration_minutes")
+    unknown = set(data) - SCENARIO_FIELDS
+    if unknown:
+        raise ScenarioError(f"unknown field {sorted(unknown)[0]!r}, expected: {', '.join(sorted(SCENARIO_FIELDS))}")
+    for name in ("name", "seed", "duration_minutes"):
+        if name not in data:
+            raise ScenarioError(f"missing field {name!r}")
+    if type(data["seed"]) is not int or data["seed"] < 0:
+        raise ScenarioError(f"seed: positive integer expected, got {data['seed']!r}")
+    try:
+        duration = finite_number(data["duration_minutes"]) * 60
+    except (TypeError, ValueError) as error:
+        raise ScenarioError(f"duration_minutes: {error}") from None
+    if duration <= 0:
+        raise ScenarioError("duration_minutes: must be greater than 0")
+    start = parse_clock(data.get("start_time", "00:00"))
+
+    def entries(section, required):
+        items = data.get(section) or []
+        if not isinstance(items, list):
+            raise ScenarioError(f"{section}: list expected")
+        for i, item in enumerate(items, 1):
+            try:
+                if not isinstance(item, dict) or not required <= set(item):
+                    raise ScenarioError(f"fields expected: {', '.join(sorted(required))}")
+                t = parse_clock(item["at"]) - start
+                if not 0 <= t <= duration:
+                    raise ScenarioError(f"{item['at']} is outside the scenario")
+                yield t, {k: v for k, v in item.items() if k != "at"}
+            except ValueError as error:
+                raise ScenarioError(f"{section}, item {i}: {error}") from None
+
+    points = []
+    for i, (t, item) in enumerate(entries("demand", {"at", "factor"}), 1):
+        try:
+            if set(item) != {"factor"} or not 0 <= finite_number(item["factor"]) <= 3:
+                raise ValueError("only 'at' and 'factor' (0 to 3) are allowed")
+        except (TypeError, ValueError) as error:
+            raise ScenarioError(f"demand, item {i}: {error}") from None
+        if points and t <= points[-1][0]:
+            raise ScenarioError(f"demand, item {i}: times must increase")
+        points.append((t, float(item["factor"])))
+    schedule = demand_schedule(points, duration) if points else []
+    for i, (t, item) in enumerate(entries("events", {"at", "action"}), 1):
+        try:
+            schedule.append((t, "scenario", parse_command(item)))
+        except ValueError as error:
+            raise ScenarioError(f"events, item {i}: {error}") from None
+    schedule.sort(key=lambda entry: entry[0])     # stable: same-time commands keep the file order
+    return Scenario(str(data["name"]), data["seed"], start, duration, schedule)
+
+
+def load_scenario(path):
+    try:
+        return parse_scenario(yaml.safe_load(Path(path).read_text(encoding="utf-8")))
+    except (OSError, yaml.YAMLError, ScenarioError) as error:
+        raise ScenarioError(f"Invalid scenario {path}: {error}") from None
+
+
+# ---------- replay ----------
+def load_replay(run_dir):
+    """Rebuild the schedule of a past run from its event log."""
+    run_dir = Path(run_dir)
+    try:
+        events = [json.loads(line) for line in (run_dir / "events.jsonl").read_text(encoding="utf-8").splitlines()]
+    except (OSError, ValueError) as error:
+        raise ScenarioError(f"Cannot replay {run_dir}: {error}") from None
+    if not events or "fingerprint" not in events[0]:
+        raise ScenarioError(f"Cannot replay {run_dir}: it was recorded before replay existed")
+    started = events[0]
+    if events[-1]["type"] == "stopped":
+        duration = events[-1]["t"]
+    else:        # the program was killed: replay up to the last complete minute on disk
+        lines = (run_dir / "ground_truth.jsonl").read_text(encoding="utf-8").rsplit("\n", 1)[0].splitlines()
+        if not lines:
+            raise ScenarioError(f"Cannot replay {run_dir}: nothing was recorded")
+        duration = json.loads(lines[-1])["period_end"]
+    schedule = []
+    for event in events:
+        if event["type"] == "command" and event["action"] not in ("set_speed", "set_paused", "restart"):
+            command = {k: v for k, v in event.items() if k not in ("t", "type", "origin")}
+            schedule.append((event["t"], event["origin"], parse_command(command)))
+    return Scenario(started["scenario"], started["seed"], started["start_time"], duration, schedule,
+                    started["fingerprint"])
+
+
+# ---------- execution ----------
+class ScenarioRunner:
+    """Plays a scenario on the engine. Commands from users can be added while it runs."""
+
+    def __init__(self, scenario, record=True):
+        self.scenario = scenario
+        self.engine = SimulationEngine(seed=scenario.seed, record=record,
+                                       run_info={"scenario": scenario.name, "start_time": scenario.start_time})
+        self.next_command, self.demand_overridden = 0, False
+        try:
+            self._check_against_city()
+        except ScenarioError:
+            self.engine.stop()
+            raise
+
+    def _check_against_city(self):
+        scenario, engine = self.scenario, self.engine
+        if scenario.fingerprint and scenario.fingerprint != engine.fingerprint:
+            raise ScenarioError("Cannot replay: the city was rebuilt or the SUMO version changed since this run. "
+                                f"Then: {scenario.fingerprint}, now: {engine.fingerprint}")
+        if scenario.duration and scenario.duration > engine.demand_duration:
+            raise ScenarioError(f"The scenario lasts {scenario.duration / 3600:g} h but the city only has trips for "
+                                f"{engine.demand_duration / 3600:g} h: run build_city with a higher --hours")
+        if scenario.fingerprint:
+            return
+        for _, _, command in scenario.schedule:
+            if command["action"] == "create_accident" and not engine.find_lane(command["lon"], command["lat"]):
+                raise ScenarioError(f"No road within 60 m of the accident at lon {command['lon']}, lat {command['lat']}")
+            if command["action"] == "set_sensor_failure" and command["road"] not in engine.stations:
+                raise ScenarioError(f"No sensor on road {command['road']!r} in this city")
+
+    @property
+    def finished(self):
+        return self.scenario.duration is not None and self.engine.time >= self.scenario.duration
+
+    def execute(self, command, origin):
+        """Apply a user command now. A demand set by hand replaces the scenario curve until the restart."""
+        if command["action"] == "set_demand":
+            self.demand_overridden = True
+        return apply_command(self.engine, command, origin)
+
+    def step(self):
+        schedule = self.scenario.schedule
+        while self.next_command < len(schedule) and schedule[self.next_command][0] <= self.engine.time:
+            _, origin, command = schedule[self.next_command]
+            self.next_command += 1
+            if not (self.demand_overridden and command["action"] == "set_demand"):
+                apply_command(self.engine, command, origin)
+        self.engine.step()
+
+    def restart(self):
+        self.engine.start()
+        self.next_command, self.demand_overridden = 0, False
+
+    def stop(self):
+        self.engine.stop()

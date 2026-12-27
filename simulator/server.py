@@ -1,10 +1,9 @@
 """Live server.   python -m simulator.server   then http://localhost:8000
 
-Environment variables: PORT (default 8000), SEED (default 42).
+Environment variables: PORT (default 8000), SCENARIO (path of a YAML file), SEED (default 42, without a scenario).
 """
 import asyncio
 import json
-import math
 import os
 import time
 from contextlib import asynccontextmanager
@@ -14,30 +13,22 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .engine import STEP_LENGTH, SimulationEngine
+from .commands import FIELDS, boolean, parse_command
+from .engine import STEP_LENGTH
+from .scenario import Scenario, ScenarioRunner, load_scenario
 
 FRAME_INTERVAL = 0.1    # at most one frame every 100 ms
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
-
-
-def finite_number(value):
-    number = float(value)
-    if not math.isfinite(number):
-        raise ValueError(f"not a finite number: {value}")
-    return number
-
-
-def boolean(value):
-    if not isinstance(value, bool):
-        raise TypeError(f"true or false expected, got {value!r}")
-    return value
+CLIENTS = {"web", "react", "unity"}     # origins accepted in /ws?client=...
 
 
 class SimulationController:
     """A single loop drives SUMO: commands run between two steps, never in parallel."""
 
     def __init__(self):
-        self.engine = SimulationEngine(seed=int(os.environ.get("SEED", 42)))
+        path = os.environ.get("SCENARIO")
+        self.runner = ScenarioRunner(load_scenario(path) if path else Scenario(seed=int(os.environ.get("SEED", 42))))
+        self.engine = self.runner.engine
         self.city_map = self.engine.city_map()
         self.clients, self.commands = set(), asyncio.Queue()
         self.speed, self.paused = 1, False
@@ -53,20 +44,22 @@ class SimulationController:
             if not self.paused:
                 backlog += (now - previous) * self.speed
             previous = now
-            steps = 0
-            while backlog >= STEP_LENGTH and time.perf_counter() - now < 0.25:
-                self.engine.step()
+            while backlog >= STEP_LENGTH and not self.runner.finished and time.perf_counter() - now < 0.25:
+                self.runner.step()
+                force_frame = True
                 backlog -= STEP_LENGTH
-                steps += 1
             backlog = min(backlog, STEP_LENGTH * 2)     # machine too slow: slow down instead of racing to catch up
             if self.engine.time < measured_sim_time:    # the simulation was restarted
                 measured_sim_time, measured_at = 0.0, now
             if now - measured_at >= 1:
                 actual_speed = (self.engine.time - measured_sim_time) / (now - measured_at)
                 measured_sim_time, measured_at = self.engine.time, now
-            if (steps or force_frame) and self.clients:
+            if force_frame and self.clients:
                 frame = self.engine.frame()
-                frame.update(speed=self.speed, actual_speed=round(actual_speed, 1), paused=self.paused)
+                scenario = self.runner.scenario
+                frame.update(speed=self.speed, actual_speed=round(actual_speed, 1), paused=self.paused,
+                             scenario=scenario.name, clock=scenario.start_time + self.engine.time,
+                             finished=self.runner.finished)
                 await self.broadcast(frame)
                 force_frame = False
             await asyncio.sleep(max(0.005, FRAME_INTERVAL - (time.perf_counter() - now)))
@@ -79,48 +72,31 @@ class SimulationController:
             except Exception:
                 self.clients.discard(client)
 
-    def log_command(self, action, **parameters):
-        self.engine.log_event("command", action=action, **parameters)
-
-    async def execute(self, client, command):
-        """Run one command. Valid commands are logged with their simulated time just before they apply."""
+    async def execute(self, client, origin, command):
+        """Run one command. Valid commands are logged with their simulated time and origin just before they apply."""
         action = command.get("action")
         try:
-            if action == "create_accident":
-                parameters = {"lon": finite_number(command["lon"]), "lat": finite_number(command["lat"]),
-                              "duration": min(3600, max(60, finite_number(command.get("duration", 600)))),
-                              "all_lanes": boolean(command.get("all_lanes", False))}
-                self.log_command(action, **parameters)
-                accident = self.engine.create_accident(**parameters)
-                text = (f"Accident demandé : {accident['name'] or 'rue sans nom'}" if accident
-                        else "Aucune rue à moins de 60 m de ce point")
-                await client.send_json({"type": "message", "text": text})
-            elif action == "clear_accidents":
-                self.log_command(action)
-                self.engine.clear_accidents()
-            elif action == "set_sensor_failure":
-                parameters = {"road_id": str(command["road"]), "failed": boolean(command["failed"])}
-                self.log_command(action, road=parameters["road_id"], failed=parameters["failed"])
-                self.engine.set_sensor_failure(**parameters)
-            elif action == "set_demand":
-                factor = finite_number(command["factor"])
-                self.log_command(action, factor=factor)
-                self.engine.set_demand(factor)
+            if action in FIELDS:
+                result = self.runner.execute(parse_command(command), origin)
+                if action == "create_accident":
+                    text = (f"Accident demandé : {result['name'] or 'rue sans nom'}" if result
+                            else "Aucune rue à moins de 60 m de ce point")
+                    await client.send_json({"type": "message", "text": text})
             elif action == "set_speed":
                 speed = min(20, max(1, int(command["value"])))
-                self.log_command(action, value=speed)
+                self.engine.log_event("command", origin=origin, action=action, value=speed)
                 self.speed = speed
             elif action == "set_paused":
                 paused = boolean(command["paused"])
-                self.log_command(action, paused=paused)
+                self.engine.log_event("command", origin=origin, action=action, paused=paused)
                 self.paused = paused
             elif action == "restart":
-                self.log_command(action)
-                self.engine.start()
+                self.engine.log_event("command", origin=origin, action=action)
+                self.runner.restart()
             else:
                 raise ValueError("unknown action")
-        except (KeyError, TypeError, ValueError) as error:
-            print("Command ignored:", command, repr(error))
+        except (KeyError, TypeError, ValueError, OverflowError) as error:
+            print("Command ignored:", command, repr(error), flush=True)
         except WebSocketDisconnect:
             self.clients.discard(client)
 
@@ -133,7 +109,7 @@ async def lifespan(app):
                            else print("SIMULATION STOPPED:", repr(t.exception())))
     yield
     task.cancel()
-    app.state.controller.engine.stop()
+    app.state.controller.runner.stop()
 
 
 app = FastAPI(title="Urban traffic simulator", lifespan=lifespan)
@@ -148,12 +124,14 @@ async def get_map():
 async def websocket_endpoint(socket: WebSocket):
     await socket.accept()
     controller = app.state.controller
+    client = socket.query_params.get("client")
+    origin = client if client in CLIENTS else "unknown"
     controller.clients.add(socket)
     try:
         while True:
             command = await socket.receive_json()
             if isinstance(command, dict):
-                await controller.commands.put((socket, command))
+                await controller.commands.put((socket, origin, command))
     except (WebSocketDisconnect, ValueError):
         pass
     finally:

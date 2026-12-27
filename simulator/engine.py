@@ -3,12 +3,15 @@
   ground_truth.jsonl  what REALLY happens (evaluation only)
   observations.jsonl  what the sensors SEE (noise, losses, delays): the only input of the future model
 """
+import hashlib
 import heapq
 import json
 import math
 import random
+import re
 from collections import defaultdict
 from datetime import datetime
+from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
@@ -29,13 +32,18 @@ SENSOR_PREFIX = "sensor|"   # actuated traffic lights create their own detectors
 
 
 class SimulationEngine:
-    def __init__(self, seed=42, record=True, loss_rate=0.02, noise_kmh=2.0, routes_file=None):
+    def __init__(self, seed=42, record=True, loss_rate=0.02, noise_kmh=2.0, routes_file=None, run_info=None):
         network_file = CITY_DIR / "city.net.xml"
         if not network_file.exists():
             raise SystemExit("No city found. Run this first: python -m simulator.build_city")
         self.seed, self.record = seed, record
         self.loss_rate, self.noise_kmh = loss_rate, noise_kmh
         self.routes_file = routes_file or CITY_DIR / "routes.rou.xml"
+        self.run_info = run_info or {}               # extra details written in the "started" event
+        info_file = CITY_DIR / "city.json"
+        city_info = json.loads(info_file.read_text()) if info_file.exists() else {}
+        self.demand_duration = city_info.get("hours", 4) * 3600     # simulated seconds covered by the trips
+        self.fingerprint = self._compute_fingerprint() if record else None
         self.net = sumolib.net.readNet(str(network_file))
         self.projection = self.net.getGeoProj()
         self.net_offset = self.net.getLocationOffset()
@@ -46,6 +54,14 @@ class SimulationEngine:
         self.start()
 
     # ---------- life cycle ----------
+    def _compute_fingerprint(self):
+        """Identify the city and the SUMO version: the same data can only come out if both are unchanged."""
+        digest = hashlib.sha256()
+        for name in ("city.net.xml", "routes.rou.xml", "sensors.add.xml", "accident.add.xml"):
+            content = (CITY_DIR / name).read_bytes()
+            digest.update(re.sub(rb"<!--.*?-->", b"", content, flags=re.DOTALL))    # comments hold dates and paths
+        return {"city": digest.hexdigest()[:16], "sumo": version("eclipse-sumo")}
+
     def start(self):
         """Start the simulation, or restart it from zero with the same seed."""
         self.stop()
@@ -58,6 +74,8 @@ class SimulationEngine:
             "--device.rerouting.probability", "0.5", "--device.rerouting.period", "60",
             # SUMO moves a vehicle stuck for 10 min: these cases are COUNTED
             "--time-to-teleport", "600", "--ignore-junction-blocker", "20",
+            # read trips one minute ahead, so that a demand change is felt quickly
+            "--route-steps", "60",
             "--no-step-log", "--no-warnings", "--duration-log.disable",
         ])
         self.running = True
@@ -96,13 +114,14 @@ class SimulationEngine:
             self.observations_file = open(self.run_dir / "observations.jsonl", "w", encoding="utf-8")
             self.ground_truth_file = open(self.run_dir / "ground_truth.jsonl", "w", encoding="utf-8")
             self.events_file = open(self.run_dir / "events.jsonl", "w", encoding="utf-8")
-            self.log_event("started", seed=self.seed)
+            self.log_event("started", seed=self.seed, **self.run_info, fingerprint=self.fingerprint)
 
     def stop(self):
         if self.running:
             traci.close()
             self.running = False
             if self.run_dir:
+                self.log_event("stopped")
                 for f in (self.observations_file, self.ground_truth_file, self.events_file):
                     f.close()
 
@@ -188,14 +207,19 @@ class SimulationEngine:
                 self.observations_file.write(json.dumps(observation) + "\n")
 
     # ---------- actions ----------
-    def create_accident(self, lon, lat, duration=600, all_lanes=False):
-        """Immobilise a vehicle at the given point. SUMO works out the consequences."""
+    def find_lane(self, lon, lat):
+        """Nearest usable lane within 60 m, or None."""
         x, y = self.net.convertLonLat2XY(lon, lat)
         nearby = [(distance, lane) for lane, distance in self.net.getNeighboringLanes(x, y, 60)
                   if lane.allows("passenger") and lane.getLength() > 15]
-        if not nearby:
+        return min(nearby, key=lambda c: c[0])[1] if nearby else None
+
+    def create_accident(self, lon, lat, duration=600, all_lanes=False):
+        """Immobilise a vehicle at the given point. SUMO works out the consequences."""
+        nearest_lane = self.find_lane(lon, lat)
+        if not nearest_lane:
             return None
-        nearest_lane = min(nearby, key=lambda c: c[0])[1]
+        x, y = self.net.convertLonLat2XY(lon, lat)
         road = nearest_lane.getEdge()
         offset = sumolib.geomhelper.polygonOffsetWithMinimumDistanceToPoint((x, y), nearest_lane.getShape())
         lanes = [lane for lane in road.getLanes() if lane.allows("passenger")] if all_lanes else [nearest_lane]
@@ -276,10 +300,10 @@ class SimulationEngine:
         for vehicle_id in list(self.accidents):
             self._release(vehicle_id)
 
-    def set_sensor_failure(self, road_id, failed):
-        if road_id in self.stations and failed != (road_id in self.failed_sensors):
-            self.failed_sensors ^= {road_id}
-            self.log_event("sensor_failed" if failed else "sensor_repaired", road=road_id)
+    def set_sensor_failure(self, road, failed):
+        if road in self.stations and failed != (road in self.failed_sensors):
+            self.failed_sensors ^= {road}
+            self.log_event("sensor_failed" if failed else "sensor_repaired", road=road)
 
     def set_demand(self, factor):
         self.demand_factor = min(3.0, max(0.0, float(factor)))

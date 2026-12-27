@@ -22,13 +22,59 @@ If OpenStreetMap is overloaded, a small Finnish town is provided:
 
 Another district: `--bbox south,west,north,east` (stay under 2 km wide to begin with).
 
-## Generate a dataset without any interface
+## Scenarios
+
+A scenario is a YAML file in `scenarios/`: a seed, a duration, a demand curve and dated events.
+
+| File | Content |
+|---|---|
+| `normal_day.yaml` | 24 hours, morning and evening rush hours |
+| `rush_hour.yaml` | 2 hours, demand rises then falls |
+| `rush_hour_accident.yaml` | The same, with an accident on Boulevard Zerktouni |
 
 ```bash
-python -m simulator.generate --minutes 60 --seed 1 --accidents 3
+# live, in the browser
+SCENARIO=scenarios/rush_hour.yaml python -m simulator.server
+
+# without any interface
+python -m simulator.generate --scenario scenarios/rush_hour.yaml
+python -m simulator.generate --minutes 60 --seed 1 --accidents 3     # no file: constant demand
+
+# play a past run again, including what users did in the browser
+python -m simulator.generate --replay data/runs/<run folder>
+
+# measure the effect of the accident
+python -m simulator.compare data/runs/<rush_hour run> data/runs/<rush_hour_accident run>
 ```
 
-The same city, seed, options and SUMO version always give the same data.
+The same city, scenario, seed and SUMO version always give the same data. A replay is refused if the city was
+rebuilt since the run.
+
+Writing a scenario:
+
+```yaml
+name: My scenario
+seed: 42
+start_time: "07:00"          # keep the quotes around times
+duration_minutes: 60
+demand:                      # straight lines between points; 1 = calibrated demand, 1.2 may block the city
+  - {at: "07:00", factor: 0.5}
+  - {at: "07:30", factor: 1.0}
+events:                      # same actions as the live commands
+  - {at: "07:10", action: create_accident, lon: -7.629919, lat: 33.585681, duration: 1200, all_lanes: true}
+  - {at: "07:20", action: set_sensor_failure, road: "9554725#0", failed: true}
+  - {at: "07:40", action: set_demand, factor: 0.8}
+```
+
+In the browser, moving the demand slider replaces the scenario curve until the next restart.
+
+## Tests
+
+```bash
+python -m pytest
+```
+
+They run on a small town built in a temporary folder: your city and your data are not touched.
 
 ## Output files (`data/runs/<date>-seed<N>/`)
 
@@ -39,7 +85,8 @@ The same city, seed, options and SUMO version always give the same data.
 | `events.jsonl` | Commands, accidents, sensor failures, demand changes | Scenario analysis |
 
 `measured_at` is when the measurement was taken, `arrived_at` when it reaches the system.
-Both are in simulated seconds. Lines are written in arrival order.
+Both are in simulated seconds since the start of the run. Lines are written in arrival order.
+The first line of `events.jsonl` holds the seed and `start_time`, the clock time at t = 0 in seconds.
 
 ## Code
 
@@ -47,7 +94,10 @@ Both are in simulated seconds. Lines are written in arrival order.
 - `simulator/urban_speeds.typ.xml`: default speed limits when OpenStreetMap gives none
 - `simulator/engine.py`: simulation, sensors, accidents
 - `simulator/server.py`: real-time loop and WebSocket
+- `simulator/commands.py`: the commands clients and scenarios may send, and their validation
+- `simulator/scenario.py`: scenario files, replay and execution
 - `simulator/generate.py`: fast generation without any interface
+- `simulator/compare.py`: traffic difference between two runs
 - `web/`: 3D map with deck.gl (the interface is in French)
 
 The message format is described in `docs/protocol.md`.
