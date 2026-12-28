@@ -84,12 +84,17 @@ Unity 6.7 LTS (6000.7.1f1). Unity displays the traffic and sends commands to the
 | Click on a vehicle | Follow it |
 | Delete | Clear all accidents |
 | V | Accidents block one lane, or all lanes of the direction |
+| C | Go to the detailed junction |
 | F | Free camera on or off |
 | Escape | Back to the overview |
 | Arrows, or WASD (ZQSD on AZERTY) | Move |
 | Q and E (A and E on AZERTY) | Turn; down and up with the free camera |
 | Mouse wheel | Zoom |
 | Right button held, Shift | Look around, go faster (free camera) |
+
+One junction is shown in detail: Boulevard Zerktouni x Boulevard Brahim Roudani, the busiest traffic lights of the
+simulation. Its masts show the real state of the lights. The sun, the headlights and the street lamps follow the clock
+of the simulation. This is decoration: it changes nothing in the data. In another city, this junction is simply absent.
 
 To use another port, select the `Traffic` object and change **Server Address**. If the scene is damaged, the menu
 **Traffic > Create Scene** builds it again. Tests: **Window > General > Test Runner > EditMode > Run All**.
@@ -137,4 +142,5 @@ The message format is described in `docs/protocol.md`.
 - In Unity, clicks go through buildings: a road or a sensor hidden behind one can still be selected.
 - Traffic lights adapt to traffic but are not coordinated with each other.
 
+Vehicle models: [Kenney Car Kit](https://www.kenney.nl/assets/car-kit) (CC0).
 Map data © OpenStreetMap contributors (ODbL). Simulation: Eclipse SUMO.

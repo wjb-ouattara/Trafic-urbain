@@ -7,18 +7,22 @@ namespace Traffic
     public class SignalView
     {
         readonly ObjectPool lightPool, accidentPool;
+        readonly Mesh cube, lens;
         readonly TrafficMaterials materials;
         readonly List<MeshRenderer> lights = new List<MeshRenderer>(), accidents = new List<MeshRenderer>();
         readonly Dictionary<(double, double), int> stack = new Dictionary<(double, double), int>();
 
-        public SignalView(Transform parent, Mesh cube, TrafficMaterials materials)
+        public SignalView(Transform parent, Mesh cube, Mesh lens, TrafficMaterials materials)
         {
+            this.cube = cube;
+            this.lens = lens;
             lightPool = new ObjectPool(parent, "Traffic light", cube);
             accidentPool = new ObjectPool(parent, "Accident", cube);
             this.materials = materials;
         }
 
-        public void Show(TrafficFrame frame, GeoConverter geo)
+        /// <summary>showcase, if any, has real masts for some of the lights.</summary>
+        public void Show(TrafficFrame frame, GeoConverter geo, Showcase showcase)
         {
             Resize(lights, frame.TrafficLights.Length, lightPool);
             stack.Clear();
@@ -28,8 +32,20 @@ namespace Traffic
                 // a lane may have one light per direction (straight on, left...): pile them up
                 stack.TryGetValue((light.Lon, light.Lat), out int level);
                 stack[(light.Lon, light.Lat)] = level + 1;
-                lights[i].transform.position = geo.ToWorld(light.Lon, light.Lat, 4 + level * 1.1f);
-                lights[i].transform.localScale = Vector3.one;
+                Transform item = lights[i].transform;
+                bool onMast = false;
+                if (showcase != null && showcase.TryGetLens(i, light.State, out Vector3 position, out Quaternion rotation))
+                {
+                    onMast = true;
+                    item.SetPositionAndRotation(position, rotation);
+                    item.localScale = new Vector3(0.32f, 0.32f, 0.1f);
+                }
+                else
+                {
+                    item.SetPositionAndRotation(geo.ToWorld(light.Lon, light.Lat, 4 + level * 1.1f), Quaternion.identity);
+                    item.localScale = Vector3.one;
+                }
+                lights[i].GetComponent<MeshFilter>().sharedMesh = onMast ? lens : cube;
                 lights[i].sharedMaterial = materials.ForLight(light.State);
             }
             Resize(accidents, frame.Accidents.Length, accidentPool);

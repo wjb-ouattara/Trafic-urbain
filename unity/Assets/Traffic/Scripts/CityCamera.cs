@@ -37,6 +37,17 @@ namespace Traffic
             distance = Mathf.Max(citySize.x, citySize.y) * 0.6f;
         }
 
+        /// <summary>Overview of one place, seen from close by.</summary>
+        public void LookAt(Vector3 place, float fromDistance, float fromYaw, float fromPitch)
+        {
+            Mode = View.Overview;
+            FollowedVehicle = null;
+            target = place;
+            distance = fromDistance;
+            yaw = fromYaw;
+            pitch = fromPitch;
+        }
+
         public void ShowOverview()
         {
             if (Mode == View.Overview) return;

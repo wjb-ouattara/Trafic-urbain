@@ -1,6 +1,6 @@
 {
     "name": "Traffic.Editor",
     "rootNamespace": "Traffic.EditorTools",
-    "references": ["Traffic", "Unity.RenderPipelines.Universal.Runtime"],
+    "references": ["Traffic", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
     "includePlatforms": ["Editor"]
 }

@@ -83,9 +83,9 @@ namespace Traffic
                 case CityCamera.View.Free:
                     return "Caméra libre    Échap : vue d'ensemble\nZQSD : voler    A et E : descendre, monter    Maj : plus vite\nClic droit maintenu : regarder" + actions;
                 case CityCamera.View.Follow:
-                    return "Suivi d'un véhicule    Échap : vue d'ensemble\nMolette : distance    F : caméra libre" + actions;
+                    return "Suivi d'un véhicule    Échap : vue d'ensemble\nMolette : distance    F : caméra libre    C : carrefour détaillé" + actions;
                 default:
-                    return "Vue d'ensemble    F : caméra libre\nZQSD ou flèches : se déplacer    A et E : tourner    Molette : zoom" + actions;
+                    return "Vue d'ensemble    F : caméra libre    C : carrefour détaillé\nZQSD ou flèches : se déplacer    A et E : tourner    Molette : zoom" + actions;
             }
         }
 

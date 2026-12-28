@@ -12,6 +12,17 @@ namespace Traffic
         public Material Red, Yellow, Green;
         public Material Sensor, FailedSensor, Highlight;
 
+        [Header("Vehicle models")]
+        public Material[] CarPaints = Array.Empty<Material>();
+        public Material VehicleDetails, VehicleLampsDay, VehicleLampsNight, HeadlightBeam;
+
+        [Header("Detailed junction")]
+        public Material Pavement, Kerb, Paint, Metal, LightBox, LampOff, LampOn, Trunk, Leaves, FacadeDay, FacadeNight;
+
+        /// <summary>Cars have various colours, never red: red means accident. A given car always keeps its colour.</summary>
+        public Material PaintOf(string type, int number) =>
+            type == "car" && CarPaints.Length > 0 ? CarPaints[number % CarPaints.Length] : ForVehicle(type);
+
         public Material ForVehicle(string type)
         {
             switch (type)

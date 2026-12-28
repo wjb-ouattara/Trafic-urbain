@@ -60,7 +60,7 @@ namespace Traffic.Tests
                 Buildings = new[] { new Building { Footprint = square, Height = 9 } },
             };
             var geo = new GeoConverter(Lon, Lat);
-            foreach (Mesh mesh in new[] { CityMeshes.Roads(map, geo), CityMeshes.Junctions(map, geo), CityMeshes.Buildings(map, geo) })
+            foreach (Mesh mesh in new[] { CityMeshes.Roads(map, geo), CityMeshes.Junctions(map, geo), CityMeshes.Buildings(map.Buildings, geo) })
             {
                 Vector3[] v = mesh.vertices, n = mesh.normals;
                 int[] t = mesh.triangles;

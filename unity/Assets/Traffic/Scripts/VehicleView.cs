@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Traffic
 {
-    /// <summary>One cube per vehicle, moved smoothly between two positions sent by the server.</summary>
+    /// <summary>One object per vehicle, moved smoothly between two positions sent by the server.</summary>
     public class VehicleView
     {
         const float MaxSmoothDistance = 200;        // beyond, SUMO moved the vehicle itself: jump instead of sliding
@@ -11,6 +11,8 @@ namespace Traffic
         class Vehicle
         {
             public MeshRenderer Renderer;
+            public int Number;                      // chooses the model and the colour
+            public Material Paint;
             public string Type;
             public float SpeedKmh;
             public Vector3 Size, From, To;          // positions of the front bumper
@@ -19,7 +21,11 @@ namespace Traffic
         }
 
         readonly ObjectPool pool;
+        readonly Mesh cube;
         readonly TrafficMaterials materials;
+        readonly VehicleModels models;
+        readonly Dictionary<Material, Material[]> dayParts = new Dictionary<Material, Material[]>(), nightParts = new Dictionary<Material, Material[]>();
+        bool night;
         readonly Dictionary<string, Vehicle> vehicles = new Dictionary<string, Vehicle>();
         readonly List<string> gone = new List<string>();
         int frameNumber;
@@ -27,8 +33,10 @@ namespace Traffic
         public int Count => vehicles.Count;
         public int CreatedCount => pool.CreatedCount;
 
-        public VehicleView(Transform parent, Mesh cube, TrafficMaterials materials)
+        public VehicleView(Transform parent, Mesh cube, TrafficMaterials materials, VehicleModels models = null)
         {
+            this.cube = cube;
+            this.models = models ?? new VehicleModels();
             pool = new ObjectPool(parent, "Vehicle", cube);
             this.materials = materials;
         }
@@ -54,7 +62,7 @@ namespace Traffic
                 Vector3 target = geo.ToWorld(state.Lon, state.Lat);
                 if (!vehicles.TryGetValue(state.Id, out Vehicle vehicle))
                 {
-                    vehicle = new Vehicle { Renderer = pool.Take(), From = target, FromAngle = state.Angle };
+                    vehicle = new Vehicle { Renderer = pool.Take(), Number = VehicleModels.NumberOf(state.Id), From = target, FromAngle = state.Angle };
                     vehicles.Add(state.Id, vehicle);
                 }
                 else
@@ -74,9 +82,15 @@ namespace Traffic
                 if (vehicle.Type != state.Type)
                 {
                     // a crashed vehicle keeps its size: only its colour changes
-                    if (state.Type != "accident" || vehicle.Type == null) vehicle.Size = SizeOf(state.Type);
+                    if (state.Type != "accident" || vehicle.Type == null)
+                    {
+                        vehicle.Size = SizeOf(state.Type);
+                        Mesh model = models.For(state.Type, vehicle.Number);
+                        vehicle.Renderer.GetComponent<MeshFilter>().sharedMesh = model != null ? model : cube;
+                    }
                     vehicle.Type = state.Type;
-                    vehicle.Renderer.sharedMaterial = materials.ForVehicle(state.Type);
+                    vehicle.Paint = materials.PaintOf(state.Type, vehicle.Number / 16);
+                    ApplyMaterials(vehicle);
                 }
             }
             foreach (KeyValuePair<string, Vehicle> entry in vehicles)
@@ -87,6 +101,33 @@ namespace Traffic
                 vehicles.Remove(id);
             }
             gone.Clear();
+        }
+
+        void ApplyMaterials(Vehicle vehicle)
+        {
+            if (models.Cars.Length == 0)
+            {
+                vehicle.Renderer.sharedMaterial = vehicle.Paint;
+                return;
+            }
+            Dictionary<Material, Material[]> known = night ? nightParts : dayParts;
+            if (!known.TryGetValue(vehicle.Paint, out Material[] parts))
+            {
+                // by day the beam, which comes last, gets no material: it is not drawn
+                parts = night
+                    ? new[] { vehicle.Paint, materials.VehicleDetails, materials.VehicleLampsNight, materials.HeadlightBeam }
+                    : new[] { vehicle.Paint, materials.VehicleDetails, materials.VehicleLampsDay };
+                known.Add(vehicle.Paint, parts);
+            }
+            vehicle.Renderer.sharedMaterials = parts;
+        }
+
+        /// <summary>Switch the headlights of all vehicles.</summary>
+        public void SetNight(bool value)
+        {
+            if (night == value) return;
+            night = value;
+            foreach (Vehicle vehicle in vehicles.Values) ApplyMaterials(vehicle);
         }
 
         /// <summary>scale enlarges the vehicles so that they stay visible from far away.</summary>

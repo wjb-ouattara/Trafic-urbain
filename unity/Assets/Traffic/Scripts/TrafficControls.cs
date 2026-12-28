@@ -71,6 +71,7 @@ namespace Traffic
             if (keyboard.deleteKey.wasPressedThisFrame) Send(Commands.ClearAccidents(), () => scene.Frame.Accidents.Length == 0, "Plus aucun accident");
             if (keyboard.fKey.wasPressedThisFrame) scene.cityCamera.ToggleFree();
             if (keyboard.escapeKey.wasPressedThisFrame) scene.cityCamera.ShowOverview();
+            if (keyboard.cKey.wasPressedThisFrame && scene.Showcase != null) scene.cityCamera.LookAt(scene.Showcase.Centre, 95, 20, 28);
             if (keyboard.vKey.wasPressedThisFrame)
             {
                 AllLanes = !AllLanes;
