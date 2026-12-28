@@ -15,3 +15,7 @@ unity/*.sln
 unity/*.slnx
 unity/.vs/
 unity/.vscode/
+
+# Web page: packages and built files
+web/node_modules/
+web/dist/

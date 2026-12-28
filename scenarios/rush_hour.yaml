@@ -1,6 +1,7 @@
 # Morning rush hour: demand rises, stays high, then falls.
 # A factor of 1 is the calibrated demand, already close to what the city can absorb.
 name: Heure de pointe
+description: "2 heures : la demande monte, reste haute, puis redescend"
 seed: 42
 start_time: "07:00"
 duration_minutes: 120

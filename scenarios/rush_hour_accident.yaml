@@ -1,6 +1,7 @@
 # rush_hour.yaml with one accident at the busiest moment: compare the two to measure its effect.
 # A factor of 1 is the calibrated demand, already close to what the city can absorb.
 name: Accident en heure de pointe
+description: "Heure de pointe, avec un accident sur le boulevard Zerktouni à 7 h 50"
 seed: 42
 start_time: "07:00"
 duration_minutes: 120

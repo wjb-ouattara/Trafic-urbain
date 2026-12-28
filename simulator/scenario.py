@@ -13,6 +13,7 @@ import yaml
 from .commands import apply_command, finite_number, parse_command
 from .engine import SimulationEngine
 
+SCENARIOS_DIR = Path(__file__).resolve().parent.parent / "scenarios"
 DEMAND_UPDATE_PERIOD = 60    # the demand curve is applied once per simulated minute
 SCENARIO_FIELDS = {"name", "description", "seed", "start_time", "duration_minutes", "demand", "events"}
 
@@ -28,6 +29,8 @@ class Scenario:
     start_time: int = 0                 # clock time at t = 0, in seconds after midnight
     duration: float | None = None       # simulated seconds, None = no end
     schedule: list = field(default_factory=list)     # (time, origin, command), in execution order
+    description: str = ""
+    id: str | None = None               # file name without .yaml, for the files of the scenarios folder
     fingerprint: dict | None = None     # replay only: the city and SUMO version of the original run
 
 
@@ -111,14 +114,38 @@ def parse_scenario(data):
         except ValueError as error:
             raise ScenarioError(f"events, item {i}: {error}") from None
     schedule.sort(key=lambda entry: entry[0])     # stable: same-time commands keep the file order
-    return Scenario(str(data["name"]), data["seed"], start, duration, schedule)
+    return Scenario(str(data["name"]), data["seed"], start, duration, schedule, str(data.get("description") or ""))
 
 
 def load_scenario(path):
+    path = Path(path)
     try:
-        return parse_scenario(yaml.safe_load(Path(path).read_text(encoding="utf-8")))
+        scenario = parse_scenario(yaml.safe_load(path.read_text(encoding="utf-8")))
+        scenario.id = path.stem if path.resolve().parent == SCENARIOS_DIR.resolve() else None
+        return scenario
     except (OSError, yaml.YAMLError, ScenarioError) as error:
         raise ScenarioError(f"Invalid scenario {path}: {error}") from None
+
+
+def list_scenarios():
+    """What the interfaces can offer. A file with a mistake is listed with its error, so that it does not just vanish."""
+    scenarios = []
+    for path in sorted(SCENARIOS_DIR.glob("*.yaml")):
+        try:
+            s = load_scenario(path)
+            scenarios.append({"id": s.id, "name": s.name, "description": s.description, "seed": s.seed,
+                              "start_time": s.start_time, "duration": s.duration})
+        except ScenarioError as error:
+            scenarios.append({"id": path.stem, "name": path.name, "error": str(error)})
+    return scenarios
+
+
+def find_scenario(scenario_id):
+    """Scenario of the scenarios folder. Comparing with the list keeps clients away from any other file."""
+    for path in SCENARIOS_DIR.glob("*.yaml"):
+        if path.stem == scenario_id:
+            return load_scenario(path)
+    raise ScenarioError(f"unknown scenario {scenario_id!r}")
 
 
 # ---------- replay ----------
@@ -145,7 +172,7 @@ def load_replay(run_dir):
             command = {k: v for k, v in event.items() if k not in ("t", "type", "origin")}
             schedule.append((event["t"], event["origin"], parse_command(command)))
     return Scenario(started["scenario"], started["seed"], started["start_time"], duration, schedule,
-                    started["fingerprint"])
+                    fingerprint=started["fingerprint"])
 
 
 # ---------- execution ----------
@@ -155,16 +182,20 @@ class ScenarioRunner:
     def __init__(self, scenario, record=True):
         self.scenario = scenario
         self.engine = SimulationEngine(seed=scenario.seed, record=record,
-                                       run_info={"scenario": scenario.name, "start_time": scenario.start_time})
+                                       run_info=self._run_info(scenario))
         self.next_command, self.demand_overridden = 0, False
         try:
-            self._check_against_city()
+            self.check_against_city(scenario)
         except ScenarioError:
             self.engine.stop()
             raise
 
-    def _check_against_city(self):
-        scenario, engine = self.scenario, self.engine
+    @staticmethod
+    def _run_info(scenario):
+        return {"scenario": scenario.name, "start_time": scenario.start_time}
+
+    def check_against_city(self, scenario):
+        engine = self.engine
         if scenario.fingerprint and scenario.fingerprint != engine.fingerprint:
             raise ScenarioError("Cannot replay: the city was rebuilt or the SUMO version changed since this run. "
                                 f"Then: {scenario.fingerprint}, now: {engine.fingerprint}")
@@ -201,6 +232,13 @@ class ScenarioRunner:
     def restart(self):
         self.engine.start()
         self.next_command, self.demand_overridden = 0, False
+
+    def change_scenario(self, scenario):
+        """Start another scenario. If it does not fit the city, ScenarioError is raised and nothing changes."""
+        self.check_against_city(scenario)
+        self.scenario = scenario
+        self.engine.seed, self.engine.run_info = scenario.seed, self._run_info(scenario)
+        self.restart()
 
     def stop(self):
         self.engine.stop()

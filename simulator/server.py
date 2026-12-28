@@ -7,18 +7,19 @@ import json
 import os
 import time
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from .commands import FIELDS, boolean, parse_command
 from .engine import STEP_LENGTH
-from .scenario import Scenario, ScenarioRunner, load_scenario
+from .scenario import Scenario, ScenarioError, ScenarioRunner, find_scenario, list_scenarios, load_scenario
 
 FRAME_INTERVAL = 0.1    # at most one frame every 100 ms
-WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+WEB_DIR = Path(__file__).resolve().parent.parent / "web" / "dist"      # built by: npm run build
 CLIENTS = {"web", "react", "unity"}     # origins accepted in /ws?client=...
 
 
@@ -58,7 +59,7 @@ class SimulationController:
                 frame = self.engine.frame()
                 scenario = self.runner.scenario
                 frame.update(speed=self.speed, actual_speed=round(actual_speed, 1), paused=self.paused,
-                             scenario=scenario.name, clock=scenario.start_time + self.engine.time,
+                             scenario=scenario.name, scenario_id=scenario.id, seed=scenario.seed, clock=scenario.start_time + self.engine.time,
                              finished=self.runner.finished)
                 await self.broadcast(frame)
                 force_frame = False
@@ -81,7 +82,7 @@ class SimulationController:
                 if action == "create_accident":
                     text = (f"Accident demandé : {result['name'] or 'rue sans nom'}" if result
                             else "Aucune rue à moins de 60 m de ce point")
-                    await client.send_json({"type": "message", "text": text})
+                    await self.reply(client, text)
             elif action == "set_speed":
                 speed = min(20, max(1, int(command["value"])))
                 self.engine.log_event("command", origin=origin, action=action, value=speed)
@@ -91,14 +92,35 @@ class SimulationController:
                 self.engine.log_event("command", origin=origin, action=action, paused=paused)
                 self.paused = paused
             elif action == "restart":
-                self.engine.log_event("command", origin=origin, action=action)
-                self.runner.restart()
+                await self.restart(client, origin, command)
             else:
                 raise ValueError("unknown action")
         except (KeyError, TypeError, ValueError, OverflowError) as error:
             print("Command ignored:", command, repr(error), flush=True)
-        except WebSocketDisconnect:
+
+    async def reply(self, client, text):
+        try:
+            await client.send_json({"type": "message", "text": text})
+        except Exception:       # the page was closed meanwhile: the simulation must go on
             self.clients.discard(client)
+
+    async def restart(self, client, origin, command):
+        """Without any field: the same scenario again. scenario: id of a file, or null for the free simulation."""
+        choice = {k: command[k] for k in ("scenario", "seed") if k in command}
+        if "seed" in choice and (type(choice["seed"]) is not int or not 0 <= choice["seed"] < 2 ** 31):
+            raise ValueError("seed: positive integer expected")
+        try:
+            scenario = self.runner.scenario
+            if "scenario" in choice:
+                scenario = Scenario() if choice["scenario"] is None else find_scenario(choice["scenario"])
+            scenario = replace(scenario, seed=choice.get("seed", scenario.seed))
+            self.runner.check_against_city(scenario)
+        except ScenarioError as error:
+            await self.reply(client, f"Scénario refusé, la simulation continue. {error}")
+            return
+        self.engine.log_event("command", origin=origin, action="restart", **choice)
+        self.runner.change_scenario(scenario)
+        await self.reply(client, f"{scenario.name or 'Simulation libre'} : départ avec la graine {scenario.seed}")
 
 
 @asynccontextmanager
@@ -120,6 +142,11 @@ async def get_map():
     return JSONResponse(app.state.controller.city_map)
 
 
+@app.get("/api/scenarios")
+def get_scenarios():
+    return list_scenarios()
+
+
 @app.websocket("/ws")
 async def websocket_endpoint(socket: WebSocket):
     await socket.accept()
@@ -138,7 +165,13 @@ async def websocket_endpoint(socket: WebSocket):
         controller.clients.discard(socket)
 
 
-app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+if WEB_DIR.exists():
+    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+else:       # Unity and the data do not need the page
+    @app.get("/")
+    def page_not_built():
+        return PlainTextResponse("La page web n'est pas construite. Dans le dossier web : npm install, puis npm run build. "
+                                 "Relancer ensuite le serveur.", status_code=503)
 
 if __name__ == "__main__":
     import uvicorn

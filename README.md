@@ -1,10 +1,10 @@
 # Urban traffic simulator and data generator
 
-SUMO moves the vehicles, a web page shows the city in 3D, and simulated sensors write the data.
+SUMO moves the vehicles, a React page and a Unity view show the city in 3D, and simulated sensors write the data.
 
 ## Quick start
 
-Python 3.10 or newer.
+Python 3.10 or newer. Node.js 22.12 or newer for the web page (not needed to generate data).
 
 ```bash
 python -m venv .venv
@@ -12,8 +12,11 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
 python -m simulator.build_city     # Casablanca, Twin Center / Maârif (about 2 minutes)
+(cd web && npm install && npm run build)     # the web page
 python -m simulator.server         # then open http://localhost:8000
 ```
+
+With WSL, if Node.js is only installed on Windows, run `npm install` and `npm run build` in `web/` from PowerShell.
 
 If port 8000 is already in use: `PORT=8001 python -m simulator.server`. The seed is set with `SEED=7`.
 
@@ -33,7 +36,7 @@ A scenario is a YAML file in `scenarios/`: a seed, a duration, a demand curve an
 | `rush_hour_accident.yaml` | The same, with an accident on Boulevard Zerktouni |
 
 ```bash
-# live, in the browser
+# live: choose the scenario in the page, or start with one
 SCENARIO=scenarios/rush_hour.yaml python -m simulator.server
 
 # without any interface
@@ -66,7 +69,15 @@ events:                      # same actions as the live commands
   - {at: "07:40", action: set_demand, factor: 0.8}
 ```
 
-In the browser, moving the demand slider replaces the scenario curve until the next restart.
+## Control centre (React)
+
+The page lists the files of `scenarios/`. Choosing a scenario or a seed changes nothing until **Appliquer et
+redémarrer** is confirmed; each start writes its data in a new folder. Speed, pause, demand, accidents and sensor
+failures act at once. Moving the demand slider replaces the scenario curve until the next restart.
+
+To work on the page: start the server on port 8001, then `npm run dev` in `web/` (another address: `SIMULATOR=http://...`).
+After a change, `npm run build` updates the page served by Python. If `web/dist` did not exist when the server started,
+restart it.
 
 ## 3D view in Unity (optional)
 
@@ -102,7 +113,8 @@ To use another port, select the `Traffic` object and change **Server Address**. 
 ## Tests
 
 ```bash
-python -m pytest
+python -m pytest             # simulator, scenarios, server and data format
+cd web && npm test           # web page
 ```
 
 They run on a small town built in a temporary folder: your city and your data are not touched.
@@ -116,7 +128,7 @@ They run on a small town built in a temporary folder: your city and your data ar
 | `events.jsonl` | Commands, accidents, sensor failures, demand changes | Scenario analysis |
 
 `measured_at` is when the measurement was taken, `arrived_at` when it reaches the system.
-Both are in simulated seconds since the start of the run. Lines are written in arrival order.
+Both are in simulated seconds since the start of the run. Every field is described in [docs/data_format.md](docs/data_format.md). Lines are written in arrival order.
 The first line of `events.jsonl` holds the seed and `start_time`, the clock time at t = 0 in seconds.
 
 ## Code
@@ -130,7 +142,7 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `simulator/generate.py`: fast generation without any interface
 - `simulator/compare.py`: traffic difference between two runs
 - `unity/Assets/Traffic/`: 3D view (`Scripts`), scene creation menu (`Editor`) and tests (`Tests`)
-- `web/`: 3D map with deck.gl (the interface is in French)
+- `web/src/`: control centre in React; `cityMap.js` draws the 3D map with deck.gl (the interface is in French)
 
 The message format is described in `docs/protocol.md`.
 
