@@ -7,7 +7,7 @@ import json
 import re
 import shutil
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import yaml
@@ -18,7 +18,8 @@ from .engine import SimulationEngine
 
 SCENARIOS_DIR = Path(__file__).resolve().parent.parent / "scenarios"
 DEMAND_UPDATE_PERIOD = 60    # the demand curve is applied once per simulated minute
-SCENARIO_FIELDS = {"name", "description", "seed", "start_time", "duration_minutes", "demand", "events"}
+SCENARIO_FIELDS = {"name", "description", "seed", "start_time", "duration_minutes", "demand", "events",
+                   "daily_trips"}
 
 
 class ScenarioError(ValueError):
@@ -36,6 +37,10 @@ class Scenario:
     id: str | None = None               # file name without .yaml, for the files of the scenarios folder
     trips: dict | None = None           # {"seed", "hours"}: trips drawn for this run, None = those of the city
     fingerprint: dict | None = None     # replay only: the city and SUMO version of the original run
+
+    def with_seed(self, seed):
+        """The same scenario with another seed, which also draws other trips if they are not those of the city."""
+        return replace(self, seed=seed, trips=self.trips and {**self.trips, "seed": seed})
 
 
 # ---------- YAML scenarios ----------
@@ -85,6 +90,9 @@ def parse_scenario(data):
     if duration <= 0:
         raise ScenarioError("duration_minutes: must be greater than 0")
     start = parse_clock(data.get("start_time", "00:00"))
+    if type(data.get("daily_trips", False)) is not bool:
+        raise ScenarioError(f"daily_trips: true or false expected, got {data['daily_trips']!r}")
+    trips = {"seed": data["seed"], "hours": duration / 3600} if data.get("daily_trips") else None
 
     def entries(section, required):
         items = data.get(section) or []
@@ -118,7 +126,8 @@ def parse_scenario(data):
         except ValueError as error:
             raise ScenarioError(f"events, item {i}: {error}") from None
     schedule.sort(key=lambda entry: entry[0])     # stable: same-time commands keep the file order
-    return Scenario(str(data["name"]), data["seed"], start, duration, schedule, str(data.get("description") or ""))
+    return Scenario(str(data["name"]), data["seed"], start, duration, schedule,
+                    str(data.get("description") or ""), trips=trips)
 
 
 def load_scenario(path):
@@ -183,21 +192,29 @@ def load_replay(run_dir):
 class ScenarioRunner:
     """Plays a scenario on the engine. Commands from users can be added while it runs."""
 
-    def __init__(self, scenario, record=True):
-        self.scenario, self.trips_dir, routes_file = scenario, None, None
-        if scenario.trips:
-            self.trips_dir = Path(tempfile.mkdtemp(prefix="trips-"))
-            routes_file = build_city.generate_day_routes(folder=self.trips_dir, **scenario.trips)
+    def __init__(self, scenario, record=True, stream=None):
+        self.scenario = scenario
+        self.trips_dir, routes_file = self._draw_trips(scenario)
         self.engine = SimulationEngine(seed=scenario.seed, record=record, routes_file=routes_file,
-                                       run_info=self._run_info(scenario))
-        if scenario.trips:
-            self.engine.demand_duration = scenario.trips["hours"] * 3600
+                                       run_info=self._run_info(scenario), stream=stream)
         self.next_command, self.demand_overridden = 0, False
         try:
             self.check_against_city(scenario)
         except ScenarioError:
             self.stop()
             raise
+
+    @staticmethod
+    def _draw_trips(scenario):
+        """(temporary folder, route file) of the trips drawn for this run, or (None, None) for those of the city."""
+        if not scenario.trips:
+            return None, None
+        folder = Path(tempfile.mkdtemp(prefix="trips-"))
+        try:
+            return folder, build_city.generate_day_routes(folder=folder, **scenario.trips)
+        except RuntimeError as error:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise ScenarioError(str(error)) from None
 
     @staticmethod
     def _run_info(scenario):
@@ -208,9 +225,10 @@ class ScenarioRunner:
         if scenario.fingerprint and scenario.fingerprint != engine.fingerprint:
             raise ScenarioError("Cannot replay: the city was rebuilt or the SUMO version changed since this run. "
                                 f"Then: {scenario.fingerprint}, now: {engine.fingerprint}")
-        if scenario.duration and scenario.duration > engine.demand_duration:
+        available = scenario.trips["hours"] * 3600 if scenario.trips else engine.demand_duration
+        if scenario.duration and scenario.duration > available:
             raise ScenarioError(f"The scenario lasts {scenario.duration / 3600:g} h but the city only has trips for "
-                                f"{engine.demand_duration / 3600:g} h: run build_city with a higher --hours")
+                                f"{available / 3600:g} h: run build_city with a higher --hours")
         if scenario.fingerprint:
             return
         for _, _, command in scenario.schedule:
@@ -245,9 +263,14 @@ class ScenarioRunner:
     def change_scenario(self, scenario):
         """Start another scenario. If it does not fit the city, ScenarioError is raised and nothing changes."""
         self.check_against_city(scenario)
+        old_trips_dir = self.trips_dir
+        self.trips_dir, routes_file = self._draw_trips(scenario)
         self.scenario = scenario
+        self.engine.routes_file = routes_file
         self.engine.seed, self.engine.run_info = scenario.seed, self._run_info(scenario)
         self.restart()
+        if old_trips_dir:
+            shutil.rmtree(old_trips_dir, ignore_errors=True)
 
     def stop(self):
         self.engine.stop()

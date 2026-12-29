@@ -34,6 +34,7 @@ A scenario is a YAML file in `scenarios/`: a seed, a duration, a demand curve an
 | `normal_day.yaml` | 24 hours, morning and evening rush hours |
 | `rush_hour.yaml` | 2 hours, demand rises then falls |
 | `rush_hour_accident.yaml` | The same, with an accident on Boulevard Zerktouni |
+| `morning_demo.yaml` | 3 hours, trips unknown to the model: to show the live predictions |
 
 ```bash
 # live: choose the scenario in the page, or start with one
@@ -98,6 +99,35 @@ python -m prediction.build_table              # data/dataset -> data/training/tr
 Then open `prediction/train_model.ipynb` in [Google Colab](https://colab.research.google.com) and send it the table when
 it asks for it (the explanations are in French). A CPU is enough. The inputs only use measurements that had already
 arrived, never the ground truth, and the score is computed on days the model has never seen.
+
+## Live predictions (Kafka, MySQL)
+
+Save `traffic_model.txt` and `usual_traffic.csv`, written by the notebook, in `data/model/`. Then, once:
+
+```bash
+cp .env.example .env                                 # and choose the two passwords
+pip install -r prediction/requirements.txt
+```
+
+And each time, with Docker running:
+
+```bash
+docker compose up -d                                         # Kafka and MySQL
+KAFKA=localhost:9092 PORT=8001 python -m simulator.server    # in one terminal
+python -m prediction.live                                    # in another one
+```
+
+Choose the scenario **Démo de la prédiction** in the page. The first predictions come after 30 simulated minutes, then
+every 5 minutes, for 70 busy roads. The model only knows days with the travel habits of the city (`daily_trips: true`
+in a scenario), between 06:00 and 20:45: with the other scenarios it is much less reliable.
+
+```
+simulator ─► Kafka (traffic.observations) ─► prediction.live ─► MySQL (runs, observations, predictions)
+```
+
+The simulation never waits for Kafka and works without it. `prediction.live` can be stopped at any time: it continues
+where it was, without losing or doubling a measurement. The tables are described in `database/schema.sql`; MySQL is on
+port 3307, user `traffic`, database `traffic`.
 
 ## Control centre (React)
 
@@ -172,6 +202,8 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `simulator/generate.py`: fast generation without any interface
 - `simulator/dataset.py`: many different days, for a model; `simulator/dataset_report.py`: checks them
 - `simulator/compare.py`: traffic difference between two runs
+- `simulator/stream.py`: optional copy of the observations to Kafka
+- `prediction/live.py`: from Kafka to MySQL, with predictions; `prediction/forecaster.py`: the predictions themselves
 - `prediction/features.py`: what a model knows at a given time; `prediction/build_table.py`: the training table
 - `unity/Assets/Traffic/`: 3D view (`Scripts`), scene creation menu (`Editor`) and tests (`Tests`)
 - `web/src/`: control centre in React; `cityMap.js` draws the 3D map with deck.gl (the interface is in French)

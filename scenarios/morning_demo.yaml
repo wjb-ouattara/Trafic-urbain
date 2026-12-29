@@ -1,0 +1,13 @@
+# Demonstration of the live predictions: a morning rush hour, with trips the model has never seen.
+# daily_trips draws the trips from the seed, with the travel habits of the city: the same kind of day as the training data.
+name: Démo de la prédiction
+description: "Pointe du matin, avec les rues chargées que le modèle connaît"
+seed: 101
+start_time: "07:00"
+duration_minutes: 180
+daily_trips: true
+demand:
+  - {at: "07:00", factor: 0.7}
+  - {at: "07:45", factor: 1.0}
+  - {at: "08:30", factor: 1.0}
+  - {at: "10:00", factor: 0.65}

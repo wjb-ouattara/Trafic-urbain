@@ -1,13 +1,13 @@
 """Live server.   python -m simulator.server   then http://localhost:8000
 
-Environment variables: PORT (default 8000), SCENARIO (path of a YAML file), SEED (default 42, without a scenario).
+Environment variables: PORT (default 8000), SCENARIO (path of a YAML file), SEED (default 42, without a scenario),
+KAFKA (address of a broker such as localhost:9092; without it, the observations only go to the files).
 """
 import asyncio
 import json
 import os
 import time
 from contextlib import asynccontextmanager
-from dataclasses import replace
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from .commands import FIELDS, boolean, parse_command
 from .engine import STEP_LENGTH
 from .scenario import Scenario, ScenarioError, ScenarioRunner, find_scenario, list_scenarios, load_scenario
+from .stream import ObservationStream
 
 FRAME_INTERVAL = 0.1    # at most one frame every 100 ms
 WEB_DIR = Path(__file__).resolve().parent.parent / "web" / "dist"      # built by: npm run build
@@ -28,7 +29,9 @@ class SimulationController:
 
     def __init__(self):
         path = os.environ.get("SCENARIO")
-        self.runner = ScenarioRunner(load_scenario(path) if path else Scenario(seed=int(os.environ.get("SEED", 42))))
+        scenario = load_scenario(path) if path else Scenario(seed=int(os.environ.get("SEED", 42)))
+        broker = os.environ.get("KAFKA")
+        self.runner = ScenarioRunner(scenario, stream=ObservationStream(broker) if broker else None)
         self.engine = self.runner.engine
         self.city_map = self.engine.city_map()
         self.clients, self.commands = set(), asyncio.Queue()
@@ -113,13 +116,13 @@ class SimulationController:
             scenario = self.runner.scenario
             if "scenario" in choice:
                 scenario = Scenario() if choice["scenario"] is None else find_scenario(choice["scenario"])
-            scenario = replace(scenario, seed=choice.get("seed", scenario.seed))
+            scenario = scenario.with_seed(choice.get("seed", scenario.seed))
             self.runner.check_against_city(scenario)
+            self.engine.log_event("command", origin=origin, action="restart", **choice)
+            self.runner.change_scenario(scenario)
         except ScenarioError as error:
             await self.reply(client, f"Scénario refusé, la simulation continue. {error}")
             return
-        self.engine.log_event("command", origin=origin, action="restart", **choice)
-        self.runner.change_scenario(scenario)
         await self.reply(client, f"{scenario.name or 'Simulation libre'} : départ avec la graine {scenario.seed}")
 
 
@@ -132,6 +135,8 @@ async def lifespan(app):
     yield
     task.cancel()
     app.state.controller.runner.stop()
+    if app.state.controller.engine.stream:
+        app.state.controller.engine.stream.close()
 
 
 app = FastAPI(title="Urban traffic simulator", lifespan=lifespan)

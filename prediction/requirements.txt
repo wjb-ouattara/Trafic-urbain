@@ -1,0 +1,4 @@
+# Live predictions, on top of the requirements.txt of the project
+confluent-kafka>=2.13
+lightgbm>=4.5
+PyMySQL[rsa]>=1.1

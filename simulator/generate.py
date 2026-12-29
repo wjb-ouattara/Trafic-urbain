@@ -50,7 +50,7 @@ def main():
             scenario = load_replay(args.replay)
         elif args.scenario:
             scenario = load_scenario(args.scenario)
-            scenario.seed = scenario.seed if args.seed is None else args.seed
+            scenario = scenario if args.seed is None else scenario.with_seed(args.seed)
         else:
             scenario = random_scenario(args.minutes, 42 if args.seed is None else args.seed, args.accidents)
         runner = ScenarioRunner(scenario)

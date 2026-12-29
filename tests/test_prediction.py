@@ -6,6 +6,7 @@ import pytest
 
 from prediction import build_table
 from prediction.features import INPUTS, SensorHistory
+from prediction.forecaster import LiveRun
 
 NOBODY = np.array([1, 0])
 
@@ -65,3 +66,24 @@ def test_table_of_a_simulated_day(small_city, tmp_path, monkeypatch):
     # 06:15 is left out: the last minute of a day is still on its way when the day stops
     assert {row["time"] for row in rows} == {"06:00", "06:05", "06:10"}
     assert all(float(row["vehicles_next_15min"]) >= 0 for row in rows)
+
+
+class SteadyForecaster:
+    """Always announces 30 vehicles on the first road."""
+    sensors = ["a", "b"]
+
+    def predict(self, history, minute):
+        return {"a": (30.0, 28.0)}
+
+
+def test_live_run_predicts_every_five_minutes_then_checks():
+    live, made, counted = LiveRun(SteadyForecaster(), 6 * 3600), [], []
+    for minute in range(1, 61):
+        for sensor in "ab":
+            predictions, actuals = live.add({"sensor": sensor, "measured_at": minute * 60, "vehicles": 2,
+                                             "arrived_at": minute * 60 + 1.0, "speed_kmh": None, "occupancy_pct": 0.0})
+            made, counted = made + predictions, counted + actuals
+    # the first measurement of minute m + 1 shows that everything of minute m has arrived
+    assert made == [("a", minute * 60, 30.0, 28.0) for minute in range(30, 61, 5)]
+    assert {(sensor, made_at // 60) for sensor, made_at, _ in counted} == {("a", 30), ("a", 35), ("a", 40)}
+    assert all(actual == 30 for _, _, actual in counted)

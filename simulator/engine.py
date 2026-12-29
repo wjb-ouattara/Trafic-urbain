@@ -44,13 +44,15 @@ def city_fingerprint():
 
 
 class SimulationEngine:
-    def __init__(self, seed=42, record=True, loss_rate=0.02, noise_kmh=2.0, routes_file=None, run_info=None):
+    def __init__(self, seed=42, record=True, loss_rate=0.02, noise_kmh=2.0, routes_file=None, run_info=None,
+                 stream=None):
         network_file = CITY_DIR / "city.net.xml"
         if not network_file.exists():
             raise SystemExit("No city found. Run this first: python -m simulator.build_city")
         self.seed, self.record = seed, record
         self.loss_rate, self.noise_kmh = loss_rate, noise_kmh
-        self.routes_file = routes_file or CITY_DIR / "routes.rou.xml"
+        self.routes_file = routes_file               # None = the trips of the city
+        self.stream = stream                         # optional copy of the observations, see stream.py
         self.run_info = run_info or {}               # extra details written in the "started" event
         info_file = CITY_DIR / "city.json"
         city_info = json.loads(info_file.read_text()) if info_file.exists() else {}
@@ -71,7 +73,7 @@ class SimulationEngine:
         self.stop()
         traci.start([
             sumolib.checkBinary("sumo"), "-n", str(CITY_DIR / "city.net.xml"),
-            "-r", str(self.routes_file),
+            "-r", str(self.routes_file or CITY_DIR / "routes.rou.xml"),
             "-a", f"{CITY_DIR / 'accident.add.xml'},{CITY_DIR / 'sensors.add.xml'}",
             "--step-length", str(STEP_LENGTH), "--seed", str(self.seed),
             # half of the drivers have a GPS and avoid traffic jams
@@ -119,6 +121,8 @@ class SimulationEngine:
             self.ground_truth_file = open(self.run_dir / "ground_truth.jsonl", "w", encoding="utf-8")
             self.events_file = open(self.run_dir / "events.jsonl", "w", encoding="utf-8")
             self.log_event("started", seed=self.seed, **self.run_info, fingerprint=self.fingerprint)
+            if self.stream:
+                self.stream.start_run(self.run_dir.name, self.seed, self.run_info)
 
     def stop(self):
         if self.running:
@@ -201,7 +205,7 @@ class SimulationEngine:
                            (observation["arrived_at"], self.observation_order, observation))
 
     def _deliver_observations(self):
-        """Measurements come out in ARRIVAL order. This is where a message broker will be plugged in."""
+        """Measurements come out in ARRIVAL order: to the file, and to the message broker if there is one."""
         while self.pending_observations and self.pending_observations[0][0] <= self.time:
             observation = heapq.heappop(self.pending_observations)[2]
             self.observation_count += 1
@@ -210,6 +214,8 @@ class SimulationEngine:
                 self.latest_observations[observation["sensor"]] = observation
             if self.run_dir:
                 self.observations_file.write(json.dumps(observation) + "\n")
+                if self.stream:
+                    self.stream.send_observation(observation)
 
     # ---------- actions ----------
     def find_lane(self, lon, lat):

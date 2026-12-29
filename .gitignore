@@ -19,3 +19,6 @@ unity/.vscode/
 # Web page: packages and built files
 web/node_modules/
 web/dist/
+
+# Passwords
+.env
