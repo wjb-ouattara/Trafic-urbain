@@ -63,5 +63,22 @@ namespace Traffic.Tests
             view.Move(1);
             Assert.AreEqual(VehicleView.SizeOf("truck"), root.transform.GetChild(0).localScale);
         }
+
+        [Test]
+        public void DetailedCarsReplaceOnlyCarsAndTurnRedInAnAccident()
+        {
+            Material New() => new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            var shape = new Mesh();
+            var car = new RealCar { Shape = shape, Paints = new[] { New(), New() }, Crashed = New(), Body = New(), Interior = New(), Glass = New() };
+            var models = new VehicleModels { RealCars = new[] { car } };
+            var shared = new TrafficMaterials { VehicleLampsNight = New(), HeadlightBeam = New() };
+            Assert.AreSame(car, models.RealCarFor("car", 7));
+            Assert.AreSame(car, models.RealCarFor("accident", 7));
+            foreach (string other in new[] { "van", "truck", "motorcycle" }) Assert.IsNull(models.RealCarFor(other, 7));
+            Assert.AreSame(car.Paints[1], car.MaterialsFor(5, false, false, shared)[RealCar.PaintPart]);
+            Assert.AreSame(car.Crashed, car.MaterialsFor(5, true, false, shared)[RealCar.PaintPart]);
+            Assert.AreEqual(RealCar.LampsPart, car.MaterialsFor(5, false, false, shared).Length, "no lamps by day");
+            Assert.AreEqual(RealCar.PartCount, car.MaterialsFor(5, false, true, shared).Length, "lamps and beam at night");
+        }
     }
 }

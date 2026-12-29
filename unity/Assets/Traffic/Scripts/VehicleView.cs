@@ -13,6 +13,7 @@ namespace Traffic
             public MeshRenderer Renderer;
             public int Number;                      // chooses the model and the colour
             public Material Paint;
+            public RealCar Model;                   // null for the simple models
             public string Type;
             public float SpeedKmh;
             public Vector3 Size, From, To;          // positions of the front bumper
@@ -85,7 +86,8 @@ namespace Traffic
                     if (state.Type != "accident" || vehicle.Type == null)
                     {
                         vehicle.Size = SizeOf(state.Type);
-                        Mesh model = models.For(state.Type, vehicle.Number);
+                        vehicle.Model = models.RealCarFor(state.Type, vehicle.Number);
+                        Mesh model = vehicle.Model != null ? vehicle.Model.Shape : models.For(state.Type, vehicle.Number);
                         vehicle.Renderer.GetComponent<MeshFilter>().sharedMesh = model != null ? model : cube;
                     }
                     vehicle.Type = state.Type;
@@ -105,6 +107,11 @@ namespace Traffic
 
         void ApplyMaterials(Vehicle vehicle)
         {
+            if (vehicle.Model != null)
+            {
+                vehicle.Renderer.sharedMaterials = vehicle.Model.MaterialsFor(vehicle.Number / 16, vehicle.Type == "accident", night, materials);
+                return;
+            }
             if (models.Cars.Length == 0)
             {
                 vehicle.Renderer.sharedMaterial = vehicle.Paint;

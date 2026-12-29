@@ -218,6 +218,9 @@ The message format is described in [docs/protocol.md](docs/protocol.md).
 - In Unity, clicks go through buildings: a road or a sensor hidden behind one can still be selected.
 - Traffic lights adapt to traffic but are not coordinated with each other.
 
-Vehicle models: [Kenney Car Kit](https://www.kenney.nl/assets/car-kit) (CC0).
+Car model: this work is based on ["Dacia Logan Low Poly"](https://sketchfab.com/3d-models/dacia-logan-low-poly-aedc2d2f43fb40639d17b77f3f5c8d47)
+by [Dan](https://sketchfab.com/solidmodelsproject), licensed under [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/). Changes: colours, logos and
+number plates removed, smaller textures, lighter versions for distant cars.
+Other vehicle models: [Kenney Car Kit](https://www.kenney.nl/assets/car-kit) (CC0).
 Sky photo: [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) by Poly Haven (CC0).
 Map data © OpenStreetMap contributors (ODbL). Simulation: Eclipse SUMO.

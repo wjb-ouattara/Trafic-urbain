@@ -13,6 +13,12 @@ namespace Traffic.EditorTools
         public const string Root = "Assets/Traffic";
         const string ScenePath = Root + "/Scenes/City.unity";
 
+        static readonly (string name, Color colour)[] CarPaints =
+        {
+            ("Paint White", new Color(0.92f, 0.92f, 0.9f)), ("Paint Silver", new Color(0.6f, 0.62f, 0.65f)), ("Paint Grey", new Color(0.3f, 0.32f, 0.35f)),
+            ("Paint Black", new Color(0.07f, 0.07f, 0.09f)), ("Paint Blue", new Color(0.12f, 0.27f, 0.55f)), ("Paint Beige", new Color(0.7f, 0.62f, 0.48f)),
+        };
+
         [MenuItem("Traffic/Create Scene")]
         public static void CreateFromMenu()
         {
@@ -58,6 +64,7 @@ namespace Traffic.EditorTools
             traffic.dayNight = traffic.GetComponent<DayNight>();
             traffic.dayNight.sun = sun;
             traffic.models = VehicleModelBuilder.Build();
+            traffic.models.RealCars = CarBuilder.Build(CarPaints);
             traffic.sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
             traffic.cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             traffic.materials = new TrafficMaterials
@@ -77,11 +84,7 @@ namespace Traffic.EditorTools
                 FailedSensor = Bright("Failed Sensor", 0.05f, 0.05f, 0.07f),
                 Highlight = SeeThrough("Highlight", 1, 0.3f, 0.65f, 0.55f),
 
-                CarPaints = new[]
-                {
-                    Glossy("Paint White", 0.92f, 0.92f, 0.9f), Glossy("Paint Silver", 0.6f, 0.62f, 0.65f), Glossy("Paint Grey", 0.3f, 0.32f, 0.35f),
-                    Glossy("Paint Black", 0.07f, 0.07f, 0.09f), Glossy("Paint Blue", 0.12f, 0.27f, 0.55f), Glossy("Paint Beige", 0.7f, 0.62f, 0.48f),
-                },
+                CarPaints = System.Array.ConvertAll(CarPaints, p => Glossy(p.name, p.colour.r, p.colour.g, p.colour.b)),
                 VehicleDetails = Textured(Matte("Vehicle Details", 1, 1, 1), AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Models/Kenney/Textures/colormap.png")),
                 VehicleLampsDay = Textured(Bright("Vehicle Lamps Day", 0.75f, 0.75f, 0.75f), TextureBuilder.Lamps()),
                 VehicleLampsNight = Textured(Bright("Vehicle Lamps Night", 3, 3, 3), TextureBuilder.Lamps()),

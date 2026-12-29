@@ -12,6 +12,8 @@ namespace Traffic
     {
         public Mesh[] Cars = Array.Empty<Mesh>();
         public Mesh Van, Truck, Motorcycle;
+        [Tooltip("Detailed cars; they replace the simple ones when there are some")]
+        public RealCar[] RealCars = Array.Empty<RealCar>();
 
         /// <summary>Null when there is no model: the cube is used.</summary>
         public Mesh For(string type, int number)
@@ -24,6 +26,10 @@ namespace Traffic
                 default: return Cars.Length > 0 ? Cars[number % Cars.Length] : null;
             }
         }
+
+        /// <summary>Null when this vehicle is not a detailed car.</summary>
+        public RealCar RealCarFor(string type, int number) =>
+            RealCars.Length == 0 || type == "van" || type == "truck" || type == "motorcycle" ? null : RealCars[number % RealCars.Length];
 
         /// <summary>Same number for the same vehicle, on every computer.</summary>
         public static int NumberOf(string id)

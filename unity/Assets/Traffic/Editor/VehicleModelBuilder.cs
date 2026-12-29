@@ -14,7 +14,7 @@ namespace Traffic.EditorTools
     {
         const string Source = SceneCreator.Root + "/Models/Kenney/", Output = SceneCreator.Root + "/Models/";
         // places in the lamp texture: left half white, right half red
-        static readonly Vector2 White = new Vector2(0.25f, 0.5f), RedLamp = new Vector2(0.75f, 0.5f);
+        public static readonly Vector2 White = new Vector2(0.25f, 0.5f), RedLamp = new Vector2(0.75f, 0.5f);
 
         public static VehicleModels Build()
         {
@@ -140,7 +140,7 @@ namespace Traffic.EditorTools
         }
 
         /// <summary>Light on the ground in front of the vehicle: a flat image, much cheaper than real lights.</summary>
-        static MeshData Beam(Vector3 size)
+        public static MeshData Beam(Vector3 size)
         {
             var beam = new MeshData();
             float y = 0.05f - size.y / 2, near = size.z / 2 + 0.2f, far = near + 13;

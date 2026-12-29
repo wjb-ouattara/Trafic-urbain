@@ -1,0 +1,11 @@
+Model Information:
+* title:	Dacia Logan Low Poly
+* source:	https://sketchfab.com/3d-models/dacia-logan-low-poly-aedc2d2f43fb40639d17b77f3f5c8d47
+* author:	Dan (https://sketchfab.com/solidmodelsproject)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Dacia Logan Low Poly" (https://sketchfab.com/3d-models/dacia-logan-low-poly-aedc2d2f43fb40639d17b77f3f5c8d47) by Dan (https://sketchfab.com/solidmodelsproject) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

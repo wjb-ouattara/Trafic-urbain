@@ -15,6 +15,8 @@ unity/*.sln
 unity/*.slnx
 unity/.vs/
 unity/.vscode/
+# downloaded car models: heavy, only needed to prepare them again
+unity/CarSources/
 
 # Web page: packages and built files
 web/node_modules/
