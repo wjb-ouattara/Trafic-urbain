@@ -31,6 +31,18 @@ AGGREGATION_PERIOD = 60     # seconds
 SENSOR_PREFIX = "sensor|"   # actuated traffic lights create their own detectors: ours carry this prefix
 
 
+def city_fingerprint():
+    """Identify the city and the SUMO version: the same data can only come out if both are unchanged."""
+    digest = hashlib.sha256()
+    for name in ("city.net.xml", "routes.rou.xml", "sensors.add.xml", "accident.add.xml", "habit.src.xml",
+                 "habit.dst.xml"):
+        if name.startswith("habit") and not (CITY_DIR / name).exists():      # city built before habits existed
+            continue
+        content = (CITY_DIR / name).read_bytes()
+        digest.update(re.sub(rb"<!--.*?-->", b"", content, flags=re.DOTALL))    # comments hold dates and paths
+    return {"city": digest.hexdigest()[:16], "sumo": version("eclipse-sumo")}
+
+
 class SimulationEngine:
     def __init__(self, seed=42, record=True, loss_rate=0.02, noise_kmh=2.0, routes_file=None, run_info=None):
         network_file = CITY_DIR / "city.net.xml"
@@ -43,7 +55,7 @@ class SimulationEngine:
         info_file = CITY_DIR / "city.json"
         city_info = json.loads(info_file.read_text()) if info_file.exists() else {}
         self.demand_duration = city_info.get("hours", 4) * 3600     # simulated seconds covered by the trips
-        self.fingerprint = self._compute_fingerprint() if record else None
+        self.fingerprint = city_fingerprint() if record else None
         self.net = sumolib.net.readNet(str(network_file))
         self.projection = self.net.getGeoProj()
         self.net_offset = self.net.getLocationOffset()
@@ -54,14 +66,6 @@ class SimulationEngine:
         self.start()
 
     # ---------- life cycle ----------
-    def _compute_fingerprint(self):
-        """Identify the city and the SUMO version: the same data can only come out if both are unchanged."""
-        digest = hashlib.sha256()
-        for name in ("city.net.xml", "routes.rou.xml", "sensors.add.xml", "accident.add.xml"):
-            content = (CITY_DIR / name).read_bytes()
-            digest.update(re.sub(rb"<!--.*?-->", b"", content, flags=re.DOTALL))    # comments hold dates and paths
-        return {"city": digest.hexdigest()[:16], "sumo": version("eclipse-sumo")}
-
     def start(self):
         """Start the simulation, or restart it from zero with the same seed."""
         self.stop()
@@ -190,7 +194,8 @@ class SimulationEngine:
             observation = {"sensor": road_id, "measured_at": self.time,
                            "arrived_at": round(self.time + delay, 1),
                            "vehicles": detected, "speed_kmh": speed,
-                           "occupancy_pct": round(sum(occupancies) / len(occupancies), 1)}
+                           # SUMO sometimes returns a value slightly below 0
+                           "occupancy_pct": round(max(0.0, sum(occupancies) / len(occupancies)), 1)}
             self.observation_order += 1
             heapq.heappush(self.pending_observations,
                            (observation["arrived_at"], self.observation_order, observation))

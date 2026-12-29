@@ -40,7 +40,7 @@ What was done to the city, and what followed. Every line has `t` and `type`. The
 
 | Event | Other fields |
 |---|---|
-| `started` | `seed`, `scenario`, `start_time`, `fingerprint` |
+| `started` | `seed`, `scenario`, `start_time`, `trips`, `fingerprint` |
 | `command` | `origin`, `action`, then the fields of the command |
 | `demand_changed` | `factor` |
 | `accident_requested` | `accident`, `road`, `position_m`, `lanes`, `duration_s`, `lon`, `lat`, `all_lanes` |
@@ -51,4 +51,5 @@ What was done to the city, and what followed. Every line has `t` and `type`. The
 | `stopped` | |
 
 `origin` is `scenario`, `react`, `unity`, `web` (older runs) or `unknown`. `scenario` is null for a free simulation.
+`trips` holds the `seed` and `hours` of trips drawn for this run only; null means the trips of the city.
 `fingerprint` identifies the city and the SUMO version: two runs are only comparable when it is the same.

@@ -69,6 +69,36 @@ events:                      # same actions as the live commands
   - {at: "07:40", action: set_demand, factor: 0.8}
 ```
 
+## Many different days
+
+A scenario always uses the trips of the city: its seed changes the driving, not who leaves when. To train a model,
+generate days that really differ:
+
+```bash
+python -m simulator.dataset --days 30         # data/dataset/day-0001 to day-0030, from 05:30 to 21:00
+python -m simulator.dataset_report            # how different the days are, and the errors a model has to beat
+```
+
+Day N is drawn from seed N: its own trips, how busy it is, when its rush hours are, and up to four accidents on the main
+roads. The busy streets are the same every day, with small variations. The generation can be interrupted: the same
+command continues where it stopped. Each day takes about 80 MB. Any day can be replayed with
+`python -m simulator.generate --replay data/dataset/day-0001`.
+
+The sensors are on the busiest 40% of the roads. A city built before this rule existed is updated with
+`python -m simulator.build_city --sensors-only`; its older runs can then no longer be replayed.
+
+## Training a model
+
+The question: how many vehicles will each sensor of a busy road count during the next 15 minutes?
+
+```bash
+python -m prediction.build_table              # data/dataset -> data/training/training_table.csv
+```
+
+Then open `prediction/train_model.ipynb` in [Google Colab](https://colab.research.google.com) and send it the table when
+it asks for it (the explanations are in French). A CPU is enough. The inputs only use measurements that had already
+arrived, never the ground truth, and the score is computed on days the model has never seen.
+
 ## Control centre (React)
 
 The page lists the files of `scenarios/`. Choosing a scenario or a seed changes nothing until **Appliquer et
@@ -140,7 +170,9 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `simulator/commands.py`: the commands clients and scenarios may send, and their validation
 - `simulator/scenario.py`: scenario files, replay and execution
 - `simulator/generate.py`: fast generation without any interface
+- `simulator/dataset.py`: many different days, for a model; `simulator/dataset_report.py`: checks them
 - `simulator/compare.py`: traffic difference between two runs
+- `prediction/features.py`: what a model knows at a given time; `prediction/build_table.py`: the training table
 - `unity/Assets/Traffic/`: 3D view (`Scripts`), scene creation menu (`Editor`) and tests (`Tests`)
 - `web/src/`: control centre in React; `cityMap.js` draws the 3D map with deck.gl (the interface is in French)
 

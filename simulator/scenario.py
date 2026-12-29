@@ -5,11 +5,14 @@ ScenarioRunner plays them, for the live server as well as for the generator.
 """
 import json
 import re
+import shutil
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
 
+from . import build_city
 from .commands import apply_command, finite_number, parse_command
 from .engine import SimulationEngine
 
@@ -31,6 +34,7 @@ class Scenario:
     schedule: list = field(default_factory=list)     # (time, origin, command), in execution order
     description: str = ""
     id: str | None = None               # file name without .yaml, for the files of the scenarios folder
+    trips: dict | None = None           # {"seed", "hours"}: trips drawn for this run, None = those of the city
     fingerprint: dict | None = None     # replay only: the city and SUMO version of the original run
 
 
@@ -172,7 +176,7 @@ def load_replay(run_dir):
             command = {k: v for k, v in event.items() if k not in ("t", "type", "origin")}
             schedule.append((event["t"], event["origin"], parse_command(command)))
     return Scenario(started["scenario"], started["seed"], started["start_time"], duration, schedule,
-                    fingerprint=started["fingerprint"])
+                    trips=started.get("trips"), fingerprint=started["fingerprint"])
 
 
 # ---------- execution ----------
@@ -180,19 +184,24 @@ class ScenarioRunner:
     """Plays a scenario on the engine. Commands from users can be added while it runs."""
 
     def __init__(self, scenario, record=True):
-        self.scenario = scenario
-        self.engine = SimulationEngine(seed=scenario.seed, record=record,
+        self.scenario, self.trips_dir, routes_file = scenario, None, None
+        if scenario.trips:
+            self.trips_dir = Path(tempfile.mkdtemp(prefix="trips-"))
+            routes_file = build_city.generate_day_routes(folder=self.trips_dir, **scenario.trips)
+        self.engine = SimulationEngine(seed=scenario.seed, record=record, routes_file=routes_file,
                                        run_info=self._run_info(scenario))
+        if scenario.trips:
+            self.engine.demand_duration = scenario.trips["hours"] * 3600
         self.next_command, self.demand_overridden = 0, False
         try:
             self.check_against_city(scenario)
         except ScenarioError:
-            self.engine.stop()
+            self.stop()
             raise
 
     @staticmethod
     def _run_info(scenario):
-        return {"scenario": scenario.name, "start_time": scenario.start_time}
+        return {"scenario": scenario.name, "start_time": scenario.start_time, "trips": scenario.trips}
 
     def check_against_city(self, scenario):
         engine = self.engine
@@ -242,3 +251,5 @@ class ScenarioRunner:
 
     def stop(self):
         self.engine.stop()
+        if self.trips_dir:
+            shutil.rmtree(self.trips_dir, ignore_errors=True)

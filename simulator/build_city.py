@@ -8,12 +8,14 @@ Examples
 import argparse
 import json
 import random
+import re
 import shutil
 import subprocess
 import sys
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -37,6 +39,9 @@ OVERPASS_SERVERS = [
 FLOW_FACTORS = (0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5)
 MAX_STOPPED_SHARE = 0.25
 CALIBRATION_WORKERS = 4     # one SUMO process each
+
+STREET_CONTRAST = 8              # popularity of a street: between 1 and this value
+DAILY_VARIATION = (0.7, 1.4)     # each day multiplies the popularity of each street by a factor in this range
 
 VEHICLE_TYPES = """<additional>
   <vTypeDistribution id="mix">
@@ -131,11 +136,23 @@ def extract_buildings(osm_file, target):
     return len(buildings)
 
 
-def place_sensors(net, target, coverage, seed):
-    """Induction loops on SOME of the roads: a real city is never fully covered."""
-    rng = random.Random(seed)
+def draw_habits(flow, seed):
+    """Make some streets more popular than others, for good: habit.src.xml and habit.dst.xml (departures, arrivals).
+
+    Returns how many vehicles use each road in a sample of trips."""
+    sample = CITY_DIR / "habit_sample"
+    routes = generate_routes(flow, 2, seed, sample, ["--random-factor", STREET_CONTRAST,
+                                                     "--weights-output-prefix", CITY_DIR / "habit"])
+    traffic = Counter(road for edges in re.findall(r'edges="([^"]+)"', routes.read_text()) for road in edges.split())
+    shutil.rmtree(sample)
+    return traffic
+
+
+def place_sensors(net, target, coverage, traffic):
+    """Induction loops on the busiest roads only: a real city is never fully covered."""
     roads = [e for e in net.getEdges() if e.getLength() >= 60 and e.allows("passenger")]
-    equipped = rng.sample(roads, max(1, round(len(roads) * coverage)))
+    roads.sort(key=lambda e: (-traffic[e.getID()], e.getID()))
+    equipped = roads[:max(1, round(len(roads) * coverage))]
     lines = ["<additional>"]
     for road in equipped:
         for lane in road.getLanes():
@@ -147,7 +164,7 @@ def place_sensors(net, target, coverage, seed):
     return len(equipped)
 
 
-def generate_routes(flow, hours, seed, folder):
+def generate_routes(flow, hours, seed, folder, options=()):
     """Random trips at a given flow (vehicles per hour). Returns the route file."""
     folder.mkdir(parents=True, exist_ok=True)
     routes = folder / "routes.rou.xml"
@@ -156,8 +173,22 @@ def generate_routes(flow, hours, seed, folder):
                  "-e", int(hours * 3600), "--insertion-rate", flow,
                  "--fringe-factor", 5, "--min-distance", 300, "--seed", seed, "--validate",
                  "--additional-files", CITY_DIR / "vehicle_types.add.xml",
-                 "--trip-attributes", 'type="mix" departLane="best" departSpeed="max"'])
+                 "--trip-attributes", 'type="mix" departLane="best" departSpeed="max"', *options])
     return routes
+
+
+def generate_day_routes(hours, seed, folder):
+    """Trips of one day: the habits of the city, a little different each day."""
+    flow = json.loads((CITY_DIR / "city.json").read_text())["flow"]
+    rng = random.Random(seed)
+    for end in ("src", "dst"):
+        habits = CITY_DIR / f"habit.{end}.xml"
+        if not habits.exists():
+            raise RuntimeError("this city has no travel habits yet: python -m simulator.build_city --sensors-only")
+        (folder / f"day.{end}.xml").write_text(re.sub(
+            r'value="([^"]+)"', lambda m: f'value="{float(m[1]) * rng.uniform(*DAILY_VARIATION):.4f}"',
+            habits.read_text()))
+    return generate_routes(flow, hours, seed, folder, ["--weights-prefix", folder / "day"])
 
 
 def worst_stopped_share(routes_file, minutes=60):
@@ -212,7 +243,16 @@ def main():
     parser.add_argument("--hours", type=float, default=24, help="duration of the generated demand")
     parser.add_argument("--coverage", type=float, default=0.4, help="share of roads equipped with a sensor")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--sensors-only", action="store_true",
+                        help="keep the city: only draw its travel habits again and place the sensors")
     args = parser.parse_args()
+
+    if args.sensors_only:
+        net = sumolib.net.readNet(str(CITY_DIR / "city.net.xml"))
+        flow = json.loads((CITY_DIR / "city.json").read_text())["flow"]
+        count = place_sensors(net, CITY_DIR / "sensors.add.xml", args.coverage, draw_habits(flow, args.seed))
+        print(f"{count} roads equipped with sensors. Older runs can no longer be replayed.")
+        return
 
     CITY_DIR.mkdir(parents=True, exist_ok=True)
     osm_file = args.osm or CITY_DIR / "area.osm"
@@ -223,8 +263,8 @@ def main():
     net = build_network(osm_file)
 
     print("Placing the sensors")
-    sensor_count = place_sensors(net, CITY_DIR / "sensors.add.xml", args.coverage, args.seed)
     write_vehicle_types()
+    sensor_count = place_sensors(net, CITY_DIR / "sensors.add.xml", args.coverage, draw_habits(args.flow, args.seed))
     flow = calibrate_demand(args.flow, args.seed)
     print(f"Generating {args.hours:g} h of trips")
     generate_routes(flow, args.hours, args.seed, CITY_DIR)

@@ -96,7 +96,7 @@ def test_replay_after_a_crash_uses_what_was_saved(road_point):
 
 def test_replay_is_refused_if_the_city_changed(road_point, monkeypatch):
     original = play(scenario(road_point))
-    monkeypatch.setattr(engine_module.SimulationEngine, "_compute_fingerprint", lambda self: {"city": "x", "sumo": "y"})
+    monkeypatch.setattr(engine_module, "city_fingerprint", lambda: {"city": "x", "sumo": "y"})
     with pytest.raises(ScenarioError, match="rebuilt"):
         ScenarioRunner(load_replay(original))
 
