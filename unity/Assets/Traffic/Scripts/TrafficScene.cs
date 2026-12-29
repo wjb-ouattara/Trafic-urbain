@@ -128,10 +128,14 @@ namespace Traffic
             AddPart("Roads", CityMeshes.Roads(map, Geo), materials.Road);
             AddPart("Junctions", CityMeshes.Junctions(map, Geo), materials.Junction);
             Showcase = Showcase.Create(map, Geo, city.transform, materials);
-            if (Showcase != null) Showcase.BuildFacades();
+            if (Showcase != null)
+            {
+                Showcase.BuildFacades();
+                dayNight.SetStreet(Showcase.Centre, 260);
+            }
             AddPart("Buildings", CityMeshes.Buildings(Array.FindAll(map.Buildings, b => Showcase == null || !Showcase.Includes(b)), Geo), materials.Building);
             Transform ground = AddPart("Ground", cube, materials.Ground);
-            ground.localScale = new Vector3(Geo.Size.x + 1000, 1, Geo.Size.y + 1000);
+            ground.localScale = new Vector3(Geo.Size.x + 14000, 1, Geo.Size.y + 14000);      // up to the horizon
             ground.position = Vector3.down * 0.5f;
             cityCamera.Frame(Geo.Size);
         }

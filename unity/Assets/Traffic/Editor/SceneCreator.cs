@@ -37,8 +37,10 @@ namespace Traffic.EditorTools
             sun.shadows = LightShadows.Soft;
             sun.transform.rotation = Quaternion.Euler(50, -35, 0);
             RenderSettings.sun = sun;
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.45f, 0.5f, 0.58f);
+            RenderSettings.ambientMode = AmbientMode.Trilight;      // DayNight sets the colours
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = 0.00016f;                   // a light haze: 7 % at 1.7 km
             RenderSettings.skybox = Sky();
             var effects = new GameObject("Effects", typeof(Volume)).GetComponent<Volume>();
             effects.sharedProfile = Effects();
@@ -113,7 +115,8 @@ namespace Traffic.EditorTools
         static Material Glossy(string name, float r, float g, float b)
         {
             Material material = Matte(name, r, g, b);
-            material.SetFloat("_Smoothness", 0.65f);
+            material.SetFloat("_Smoothness", 0.88f);
+            material.SetFloat("_Metallic", 0.25f);
             return material;
         }
 
@@ -151,30 +154,55 @@ namespace Traffic.EditorTools
         {
             const string path = Root + "/Materials/Sky.mat";
             var sky = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (sky == null) AssetDatabase.CreateAsset(sky = new Material(Shader.Find("Skybox/Procedural")), path);
-            sky.SetFloat("_SunDisk", 0);
-            sky.SetFloat("_AtmosphereThickness", 0.8f);
-            sky.SetColor("_GroundColor", new Color(0.5f, 0.52f, 0.52f));
+            if (sky == null) AssetDatabase.CreateAsset(sky = new Material(Shader.Find("Traffic/Sky")), path);
+            sky.shader = Shader.Find("Traffic/Sky");
+            sky.SetTexture("_Photo", SkyPhoto());
             EditorUtility.SetDirty(sky);
             return sky;
         }
 
-        /// <summary>A light glow around lamps, and softer highlights.</summary>
+        /// <summary>The Poly Haven photo keeps its full brightness range and its details.</summary>
+        static Texture2D SkyPhoto()
+        {
+            const string path = Root + "/Textures/PolyHaven/kloofendal_48d_partly_cloudy_puresky_4k.hdr";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.maxTextureSize != 4096 || importer.mipmapEnabled)
+            {
+                importer.maxTextureSize = 4096;
+                importer.mipmapEnabled = false;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.wrapModeU = TextureWrapMode.Repeat;
+                importer.wrapModeV = TextureWrapMode.Clamp;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>A light glow around lamps, softer highlights and a little more contrast.</summary>
         static VolumeProfile Effects()
         {
             const string path = Root + "/Materials/Effects.asset";
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
-            if (profile != null) return profile;
-            profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            AssetDatabase.CreateAsset(profile, path);
-            var bloom = profile.Add<Bloom>();
+            if (profile == null) AssetDatabase.CreateAsset(profile = ScriptableObject.CreateInstance<VolumeProfile>(), path);
+            var bloom = Effect<Bloom>(profile);
             bloom.threshold.Override(1.1f);
             bloom.intensity.Override(0.5f);
             bloom.scatter.Override(0.6f);
-            profile.Add<Tonemapping>().mode.Override(TonemappingMode.Neutral);
-            foreach (VolumeComponent effect in profile.components) AssetDatabase.AddObjectToAsset(effect, profile);
+            Effect<Tonemapping>(profile).mode.Override(TonemappingMode.Neutral);
+            var colours = Effect<ColorAdjustments>(profile);
+            colours.contrast.Override(14);
+            colours.saturation.Override(6);
             EditorUtility.SetDirty(profile);
             return profile;
+        }
+
+        static T Effect<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            if (profile.TryGet(out T effect)) return effect;
+            effect = profile.Add<T>();
+            AssetDatabase.AddObjectToAsset(effect, profile);
+            return effect;
         }
 
         /// <summary>Same colour in the light and in the shade.</summary>

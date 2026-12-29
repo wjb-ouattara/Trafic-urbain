@@ -8,7 +8,7 @@ namespace Traffic
     {
         public const float LaneWidth = 3.2f;
         const float Overlap = 0.4f;                                 // hides the thin gaps between neighbouring roads
-        const float JunctionHeight = 0.1f, RoadHeight = 0.2f, HighlightHeight = 0.3f;       // slightly apart, to avoid flickering
+        const float JunctionHeight = 0.17f, RoadHeight = 0.2f, HighlightHeight = 0.3f;       // slightly apart, to avoid flickering
 
         public static Mesh Roads(CityMap map, GeoConverter geo)
         {

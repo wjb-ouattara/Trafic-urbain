@@ -219,4 +219,5 @@ The message format is described in [docs/protocol.md](docs/protocol.md).
 - Traffic lights adapt to traffic but are not coordinated with each other.
 
 Vehicle models: [Kenney Car Kit](https://www.kenney.nl/assets/car-kit) (CC0).
+Sky photo: [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) by Poly Haven (CC0).
 Map data © OpenStreetMap contributors (ODbL). Simulation: Eclipse SUMO.

@@ -30,7 +30,7 @@ namespace Traffic
             }
             CreatedCount++;
             // no collider nor rigidbody: SUMO alone decides where things are
-            var item = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            var item = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)) { layer = DayNight.MovingLayer };
             item.transform.SetParent(parent, false);
             item.GetComponent<MeshFilter>().sharedMesh = cube;
             return item.GetComponent<MeshRenderer>();
