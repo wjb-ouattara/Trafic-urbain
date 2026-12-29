@@ -144,7 +144,7 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `unity/Assets/Traffic/`: 3D view (`Scripts`), scene creation menu (`Editor`) and tests (`Tests`)
 - `web/src/`: control centre in React; `cityMap.js` draws the 3D map with deck.gl (the interface is in French)
 
-The message format is described in `docs/protocol.md`.
+The message format is described in [docs/protocol.md](docs/protocol.md).
 
 ## Known limits
 
