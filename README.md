@@ -148,6 +148,10 @@ Unity 6.7 LTS (6000.7.1f1). Unity displays the traffic and sends commands to the
 3. Start the server on port 8001: `PORT=8001 python -m simulator.server`.
 4. Press **Play**.
 
+To show the city without the editor, on Windows: menu **Traffic > Build Application** once (it writes `unity/Build/Traffic.exe`, not
+committed), then double-click `start_demo.bat`. It starts the simulator in WSL if needed, the control centre and the 3D view. If your WSL
+distribution is not `Ubuntu-24.04`, change its name at the top of the file. To stop, close the minimised simulator window.
+
 | Control | Action |
 |---|---|
 | Click on a road | Create a 10-minute accident there |

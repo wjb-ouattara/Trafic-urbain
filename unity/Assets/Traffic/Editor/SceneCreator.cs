@@ -11,7 +11,7 @@ namespace Traffic.EditorTools
     public static class SceneCreator
     {
         public const string Root = "Assets/Traffic";
-        const string ScenePath = Root + "/Scenes/City.unity";
+        public const string ScenePath = Root + "/Scenes/City.unity";
 
         static readonly (string name, Color colour)[] CarPaints =
         {

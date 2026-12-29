@@ -1,3 +1,4 @@
 * text=auto eol=lf
 *.osm -text
 web/vendor/** -text
+*.bat text eol=crlf
