@@ -146,6 +146,15 @@ A database created before Grafana was added needs its read-only user, once:
 docker compose exec mysql bash /docker-entrypoint-initdb.d/grafana_user.sh
 ```
 
+## The whole demo (Windows)
+
+Double-click `start_demo.bat`: it opens Docker Desktop if needed, starts Kafka, MySQL, Grafana, the simulator (in WSL) and the
+predictions, then opens the three screens. The simulation waits, paused, until **Reprendre** is clicked in the page. Without Docker, only
+the predictions are missing. `stop_demo.bat` stops all of it and keeps the data.
+
+If your WSL distribution is not `Ubuntu-24.04`, change its name in `demo/common.ps1`. The 15-minute presentation, minute by minute and
+in French: [docs/demo.md](docs/demo.md).
+
 ## Improving the model automatically (Airflow)
 
 One chain does the regular work: simulate one more day, check it, build the table again, train a model, compare it, and use
@@ -235,9 +244,8 @@ Unity 6.7 LTS (6000.7.1f1). Unity displays the traffic and sends commands to the
 3. Start the server on port 8001: `PORT=8001 python -m simulator.server`.
 4. Press **Play**.
 
-To show the city without the editor, on Windows: menu **Traffic > Build Application** once (it writes `unity/Build/Traffic.exe`, not
-committed), then double-click `start_demo.bat`. It starts the simulator in WSL if needed, the control centre and the 3D view. If your WSL
-distribution is not `Ubuntu-24.04`, change its name at the top of the file. To stop, close the minimised simulator window.
+To show the city without the editor, on Windows: menu **Traffic > Build Application** once (it writes `unity/Build/Traffic.exe`,
+not committed). See **The whole demo** below.
 
 | Control | Action |
 |---|---|

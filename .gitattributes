@@ -2,3 +2,4 @@
 *.osm -text
 web/vendor/** -text
 *.bat text eol=crlf
+*.ps1 text eol=crlf

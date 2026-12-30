@@ -1,6 +1,7 @@
 """Changing the scenario from a client, without a network: the controller is called directly."""
 import asyncio
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -66,6 +67,64 @@ def test_change_of_scenario_gives_the_same_data_as_the_generator(controller, tmp
         generator.step()
     generator.stop()
     assert content(controller.engine.run_dir) == content(generator.engine.run_dir)
+
+
+def test_a_screen_opened_during_a_pause_sees_the_city(small_city, monkeypatch):
+    monkeypatch.delenv("SCENARIO", raising=False)
+    monkeypatch.setenv("PAUSED", "1")
+    monkeypatch.setenv("SPEED", "10")
+    controller = SimulationController()
+
+    class Screen:
+        def __init__(self):
+            self.frames = []
+
+        async def send_text(self, text):
+            self.frames.append(json.loads(text))
+
+    async def open_two_screens():
+        loop = asyncio.create_task(controller.run())
+        screens = Screen(), Screen()
+        for screen in screens:
+            controller.clients.add(screen)
+            controller.new_client = True                 # what websocket_endpoint does
+            await asyncio.sleep(0.4)
+        loop.cancel()
+        return screens
+
+    first, second = asyncio.run(open_two_screens())
+    controller.runner.stop()
+    assert first.frames and len(second.frames) == 1
+    assert second.frames[0]["paused"] and second.frames[0]["speed"] == 10 and second.frames[0]["t"] == 0
+
+
+def test_a_screen_that_no_longer_reads_is_disconnected(controller):
+    class SleepingTab:
+        closed = False
+
+        async def send_text(self, text):
+            await asyncio.sleep(60)
+
+        async def close(self):
+            self.closed = True
+
+    async def send_one_frame():
+        await controller.broadcast({"type": "frame"})
+        await asyncio.sleep(0.01)
+
+    tab = SleepingTab()
+    controller.clients.add(tab)
+    asyncio.run(send_one_frame())
+    assert tab.closed and not controller.clients           # it will connect again when it wakes up
+
+
+def test_status_for_the_demo_launcher(controller, small_city, monkeypatch):
+    assert controller.status() == {"scenario_id": None, "t": 0.0, "clients": 0, "kafka": "off"}
+    controller.engine.stream = SimpleNamespace(reachable=True, lost=0)
+    assert controller.status()["kafka"] == "ok"
+    controller.engine.stream.lost = 3
+    assert controller.status()["kafka"] == "unreachable"
+    controller.engine.stream = None
 
 
 @pytest.mark.parametrize("scenario", ["broken", "too_long", "nowhere", "../scenarios/short", 3])

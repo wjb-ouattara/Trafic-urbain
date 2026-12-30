@@ -7,6 +7,7 @@ they send commands and display a change only once the server confirms it.
 
 - `/api/map`: `roads`, `junctions`, `sensors`, `buildings`, in [lon, lat].
 - `/api/scenarios`: `id` (file name), `name`, `description`, `seed`, `start_time`, `duration`, or `error`.
+- `/api/status`: `scenario_id`, `t`, `clients` (screens connected) and `kafka` (`off`, `ok` or `unreachable`).
 - `/api/junction`: the curves of the main junction since the start of the run: `fields` (names of the columns), `now` and
   `reference` (rows, one every 10 simulated seconds; `reference` is empty when there is no fair comparison).
 

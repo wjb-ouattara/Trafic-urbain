@@ -1,7 +1,7 @@
 """Live server.   python -m simulator.server   then http://localhost:8000
 
 Environment variables: PORT (default 8000), SCENARIO (path of a YAML file), SEED (default 42, without a scenario),
-KAFKA (address of a broker such as localhost:9092; without it, the observations only go to the files).
+SPEED (1 to 20, default 1), PAUSED (1 = wait for the first click), KAFKA (address of a broker such as localhost:9092; without it, the observations only go to the files).
 """
 import asyncio
 import json
@@ -37,7 +37,10 @@ class SimulationController:
         self.engine = self.runner.engine
         self.city_map = self.engine.city_map()
         self.clients, self.commands = set(), asyncio.Queue()
-        self.speed, self.paused = 1, False
+        self.speed = min(20, max(1, int(os.environ.get("SPEED", 1))))
+        self.paused = os.environ.get("PAUSED") == "1"
+        self.new_client = False      # a screen that has just connected needs a frame, even during a pause
+        self.closing = set()        # asyncio only keeps weak references to its tasks
         self.reference = Reference()
         self.follow_reference()
 
@@ -63,6 +66,12 @@ class SimulationController:
         return {"fields": SAMPLE_FIELDS, "now": self.engine.junction.samples if state else [],
                 "reference": self.reference.samples if state and state["reference_state"] == "ready" else []}
 
+    def status(self):
+        """What the demo launcher needs to know: which simulation runs, and whether Kafka receives it."""
+        stream = self.engine.stream
+        return {"scenario_id": self.runner.scenario.id, "t": self.engine.time, "clients": len(self.clients),
+                "kafka": "off" if not stream else "ok" if stream.reachable and not stream.lost else "unreachable"}
+
     async def run(self):
         backlog, previous, force_frame = 0.0, time.perf_counter(), True    # backlog: simulated seconds still to run
         measured_sim_time, measured_at, actual_speed = 0.0, previous, 0.0
@@ -85,6 +94,8 @@ class SimulationController:
                 actual_speed = (self.engine.time - measured_sim_time) / (now - measured_at)
                 measured_sim_time, measured_at = self.engine.time, now
             self.reference.update()
+            if self.new_client:
+                force_frame, self.new_client = True, False
             if force_frame and self.clients:
                 frame = self.engine.frame()
                 scenario = self.runner.scenario
@@ -100,8 +111,19 @@ class SimulationController:
         for client in list(self.clients):
             try:
                 await asyncio.wait_for(client.send_text(text), 1)
-            except Exception:
+            except Exception:       # closed, or a browser tab put to sleep after a few minutes in the background
                 self.clients.discard(client)
+                closing = asyncio.create_task(self.close(client))
+                self.closing.add(closing)
+                closing.add_done_callback(self.closing.discard)
+
+    @staticmethod
+    async def close(client):
+        """The screen then knows it is disconnected, and connects again when it wakes up: otherwise it stays frozen."""
+        try:
+            await client.close()
+        except Exception:
+            pass
 
     async def execute(self, client, origin, command):
         """Run one command. Valid commands are logged with their simulated time and origin just before they apply."""
@@ -176,6 +198,11 @@ async def get_map():
     return JSONResponse(app.state.controller.city_map)
 
 
+@app.get("/api/status")
+async def get_status():
+    return app.state.controller.status()
+
+
 @app.get("/api/scenarios")
 def get_scenarios():
     return list_scenarios()
@@ -193,6 +220,7 @@ async def websocket_endpoint(socket: WebSocket):
     client = socket.query_params.get("client")
     origin = client if client in CLIENTS else "unknown"
     controller.clients.add(socket)
+    controller.new_client = True
     try:
         while True:
             command = await socket.receive_json()
@@ -215,4 +243,4 @@ else:       # Unity and the data do not need the page
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("PORT", 8000)), log_level="warning",
-                ws_ping_interval=None)
+                ws_ping_interval=None, timeout_graceful_shutdown=5)       # never wait for a screen that is stuck
