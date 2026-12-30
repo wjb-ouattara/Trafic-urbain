@@ -1,0 +1,11 @@
+# Exact versions: with another SUMO, the new days could not be mixed with the existing ones
+eclipse-sumo==1.29.0.1
+libsumo==1.29.0.1
+traci==1.29.0
+sumolib==1.29.0
+pyproj==3.8.0
+rtree==1.4.1
+numpy==2.5.5
+PyYAML==6.0.5
+lightgbm==4.7.0
+pandas==3.1.2

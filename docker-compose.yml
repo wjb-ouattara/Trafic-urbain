@@ -83,6 +83,38 @@ services:
       timeout: 5s
       retries: 15
 
+  # Heavy, and useless during a live simulation: only started by  docker compose --profile airflow up -d airflow
+  airflow:
+    build: ./airflow
+    image: urban-traffic-airflow:3.4.1
+    profiles: [airflow]
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-}      # checked by start.sh, so that the rest works without it
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/passwords.json
+      AIRFLOW__CORE__PARALLELISM: 1                            # one step at a time, to spare the memory
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"      # without a schedule, nothing starts by itself
+      AIRFLOW__API__WORKERS: 1
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/state/airflow.db
+      AIRFLOW__LOGGING__BASE_LOG_FOLDER: /opt/airflow/state/logs
+      PYTHONDONTWRITEBYTECODE: 1
+    volumes:                                                   # not the whole project: .env stays out of reach
+      - airflow-state:/opt/airflow/state
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - ./simulator:/project/simulator:ro
+      - ./prediction:/project/prediction:ro
+      - ./data:/project/data
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/api/v2/monitor/health"]
+      interval: 15s
+      timeout: 10s
+      start_period: 60s
+      retries: 10
+
 volumes:
+  airflow-state:
   kafka-data:
   mysql-data:

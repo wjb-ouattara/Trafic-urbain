@@ -108,10 +108,10 @@ arrived, never the ground truth, and the score is computed on days the model has
 
 ## Live predictions (Kafka, MySQL, Grafana)
 
-Save `traffic_model.txt` and `usual_traffic.csv`, written by the notebook, in `data/model/`. Then, once:
+Save `traffic_model.txt`, `usual_traffic.csv` and `model_info.json`, written by the notebook, in `data/model/`. Then, once:
 
 ```bash
-cp .env.example .env                                 # and choose the four passwords
+cp .env.example .env                                 # and choose the five passwords
 pip install -r prediction/requirements.txt
 ```
 
@@ -144,6 +144,45 @@ A database created before Grafana was added needs its read-only user, once:
 
 ```bash
 docker compose exec mysql bash /docker-entrypoint-initdb.d/grafana_user.sh
+```
+
+## Improving the model automatically (Airflow)
+
+One chain does the regular work: simulate one more day, check it, build the table again, train a model, compare it, and use
+it **only if it is better** than the model in use and than the simple rule "as usual, corrected by how busy today is".
+
+```
+choose_day ─► simulate_day ─► check_day ─► build_table ─► train_model ─► compare_models ─► replace_model
+```
+
+Add `AIRFLOW_ADMIN_PASSWORD` to `.env`, then:
+
+```bash
+docker compose --profile airflow up -d airflow      # the first time, it builds the image (a few minutes)
+docker compose stop airflow                         # when the work is done
+```
+
+Open http://localhost:8080 (user `admin`), choose `improve_model`, then **Trigger**. Nothing starts by itself: for one run
+every night, change `SCHEDULE` in `airflow/dags/improve_model.py`. `docker compose up -d` alone does not start Airflow,
+which is heavy and useless during a live simulation. Do not run `simulator.dataset` by hand at the same time.
+
+- A failed step is tried again once, except the check. After a fix, **Clear** the failed step: the earlier ones are not redone.
+- A bad day (cut file, missing measurements, blocked city) stops the chain and goes to `data/dataset/rejected/`.
+- `replace_model` shown as skipped means that the model in use was kept: this is a normal result.
+- The comparison only uses days that neither model has learned from. `data/model/model_info.json` lists them.
+- A replaced model is kept in `data/model/previous/`: copy its three files to `data/model/` to go back.
+- `prediction.live` reads the model when it starts: restart it after a replacement.
+
+Each step also works without Airflow:
+
+```bash
+python -m simulator.check_day --next                # number of the next day
+python -m simulator.dataset --days 1 --first 31 --workers 1
+python -m simulator.check_day 31
+python -m prediction.build_table
+python -m prediction.train                          # writes data/model/candidate/
+python -m prediction.release compare
+python -m prediction.release replace
 ```
 
 ## Control centre (React)
@@ -235,6 +274,9 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `grafana/`: connection and dashboard; `database/grafana_user.sh`: its read-only user
 - `prediction/live.py`: from Kafka to MySQL, with predictions; `prediction/forecaster.py`: the predictions themselves
 - `prediction/features.py`: what a model knows at a given time; `prediction/build_table.py`: the training table
+- `airflow/`: the automatic chain (`dags/improve_model.py`) and its Docker image
+- `simulator/check_day.py`: accepts or sets aside a new day
+- `prediction/train.py`: the training of the notebook, without Colab; `prediction/release.py`: comparison and replacement
 - `unity/Assets/Traffic/`: 3D view (`Scripts`), scene creation menu (`Editor`) and tests (`Tests`)
 - `web/src/`: control centre in React; `cityMap.js` draws the 3D map with deck.gl (the interface is in French)
 
