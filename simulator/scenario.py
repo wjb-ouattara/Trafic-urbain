@@ -19,7 +19,7 @@ from .engine import SimulationEngine
 SCENARIOS_DIR = Path(__file__).resolve().parent.parent / "scenarios"
 DEMAND_UPDATE_PERIOD = 60    # the demand curve is applied once per simulated minute
 SCENARIO_FIELDS = {"name", "description", "seed", "start_time", "duration_minutes", "demand", "events",
-                   "daily_trips"}
+                   "daily_trips", "compare_with"}
 
 
 class ScenarioError(ValueError):
@@ -36,6 +36,7 @@ class Scenario:
     description: str = ""
     id: str | None = None               # file name without .yaml, for the files of the scenarios folder
     trips: dict | None = None           # {"seed", "hours"}: trips drawn for this run, None = those of the city
+    compare_with: str | None = None     # id of the scenario used as reference on the screens, see reference.py
     fingerprint: dict | None = None     # replay only: the city and SUMO version of the original run
 
     def with_seed(self, seed):
@@ -92,6 +93,9 @@ def parse_scenario(data):
     start = parse_clock(data.get("start_time", "00:00"))
     if type(data.get("daily_trips", False)) is not bool:
         raise ScenarioError(f"daily_trips: true or false expected, got {data['daily_trips']!r}")
+    compare_with = data.get("compare_with")
+    if compare_with is not None and not (isinstance(compare_with, str) and compare_with):
+        raise ScenarioError(f"compare_with: name of a scenario file expected, got {compare_with!r}")
     trips = {"seed": data["seed"], "hours": duration / 3600} if data.get("daily_trips") else None
 
     def entries(section, required):
@@ -127,7 +131,7 @@ def parse_scenario(data):
             raise ScenarioError(f"events, item {i}: {error}") from None
     schedule.sort(key=lambda entry: entry[0])     # stable: same-time commands keep the file order
     return Scenario(str(data["name"]), data["seed"], start, duration, schedule,
-                    str(data.get("description") or ""), trips=trips)
+                    str(data.get("description") or ""), trips=trips, compare_with=compare_with)
 
 
 def load_scenario(path):

@@ -16,6 +16,8 @@ from fastapi.staticfiles import StaticFiles
 
 from .commands import FIELDS, boolean, parse_command
 from .engine import STEP_LENGTH
+from .junction import SAMPLE_FIELDS
+from .reference import Reference
 from .scenario import Scenario, ScenarioError, ScenarioRunner, find_scenario, list_scenarios, load_scenario
 from .stream import ObservationStream
 
@@ -36,6 +38,30 @@ class SimulationController:
         self.city_map = self.engine.city_map()
         self.clients, self.commands = set(), asyncio.Queue()
         self.speed, self.paused = 1, False
+        self.reference = Reference()
+        self.follow_reference()
+
+    def follow_reference(self):
+        try:
+            self.reference.follow(self.runner.scenario, self.engine.fingerprint)
+        except ScenarioError as error:      # compare_with names a missing file: the simulation goes on without it
+            print("No reference:", error, flush=True)
+
+    def junction_state(self):
+        """Latest figures of the main junction, and those of the reference at the same time."""
+        if not self.engine.junction:
+            return None
+        # a demand set by hand changes the trips: the difference would no longer be the effect of the accident
+        state = "changed" if self.runner.demand_overridden and self.reference.path else self.reference.state
+        latest = self.engine.junction.latest
+        reference = self.reference.at(latest[0]) if latest and state == "ready" else None
+        as_object = lambda sample: sample and dict(zip(SAMPLE_FIELDS, sample))
+        return {"now": as_object(latest), "reference": as_object(reference), "reference_state": state}
+
+    def junction_history(self):
+        state = self.junction_state()
+        return {"fields": SAMPLE_FIELDS, "now": self.engine.junction.samples if state else [],
+                "reference": self.reference.samples if state and state["reference_state"] == "ready" else []}
 
     async def run(self):
         backlog, previous, force_frame = 0.0, time.perf_counter(), True    # backlog: simulated seconds still to run
@@ -58,12 +84,13 @@ class SimulationController:
             if now - measured_at >= 1:
                 actual_speed = (self.engine.time - measured_sim_time) / (now - measured_at)
                 measured_sim_time, measured_at = self.engine.time, now
+            self.reference.update()
             if force_frame and self.clients:
                 frame = self.engine.frame()
                 scenario = self.runner.scenario
                 frame.update(speed=self.speed, actual_speed=round(actual_speed, 1), paused=self.paused,
                              scenario=scenario.name, scenario_id=scenario.id, seed=scenario.seed, clock=scenario.start_time + self.engine.time,
-                             finished=self.runner.finished)
+                             finished=self.runner.finished, junction=self.junction_state())
                 await self.broadcast(frame)
                 force_frame = False
             await asyncio.sleep(max(0.005, FRAME_INTERVAL - (time.perf_counter() - now)))
@@ -120,6 +147,7 @@ class SimulationController:
             self.runner.check_against_city(scenario)
             self.engine.log_event("command", origin=origin, action="restart", **choice)
             self.runner.change_scenario(scenario)
+            self.follow_reference()
         except ScenarioError as error:
             await self.reply(client, f"Scénario refusé, la simulation continue. {error}")
             return
@@ -135,6 +163,7 @@ async def lifespan(app):
     yield
     task.cancel()
     app.state.controller.runner.stop()
+    app.state.controller.reference.stop()
     if app.state.controller.engine.stream:
         app.state.controller.engine.stream.close()
 
@@ -150,6 +179,11 @@ async def get_map():
 @app.get("/api/scenarios")
 def get_scenarios():
     return list_scenarios()
+
+
+@app.get("/api/junction")
+async def get_junction():
+    return app.state.controller.junction_history()
 
 
 @app.websocket("/ws")

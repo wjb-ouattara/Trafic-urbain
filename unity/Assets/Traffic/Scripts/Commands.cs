@@ -13,5 +13,9 @@ namespace Traffic
 
         public static object SetSensorFailure(string road, bool failed) =>
             new { action = "set_sensor_failure", road, failed };
+
+        public static object Restart(string scenario) => new { action = "restart", scenario };
+
+        public static object SetSpeed(int value) => new { action = "set_speed", value };
     }
 }

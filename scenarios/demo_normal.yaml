@@ -1,0 +1,9 @@
+# Short demonstration, 1 of 3: quiet traffic in the middle of the morning. About 5 minutes at speed x10.
+name: "Démo : trafic normal"
+description: "50 minutes en milieu de matinée"
+seed: 42
+start_time: "10:00"
+duration_minutes: 50
+compare_with: demo_normal
+demand:
+  - {at: "10:00", factor: 0.6}

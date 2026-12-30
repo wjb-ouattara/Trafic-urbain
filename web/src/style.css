@@ -1,5 +1,5 @@
-:root{color-scheme:light;--background:#dfe4e9;--panel:#fffffff2;--border:#c9d1d9;--text:#17202a;--muted:#55626f;--accent:#ffc247;--warning:#8a5200;--danger:#b3261e;--button:#f1f4f7;--button-hover:#e2e8ee;--focus:#1565c0}
-:root[data-theme=dark]{color-scheme:dark;--background:#10151b;--panel:#19212aee;--border:#33404d;--text:#eef2f5;--muted:#a5b3c0;--warning:#ffc247;--danger:#ff8f8f;--button:#25303b;--button-hover:#304050;--focus:#ffc247}
+:root{color-scheme:light;--background:#dfe4e9;--panel:#fffffff2;--border:#c9d1d9;--text:#17202a;--muted:#55626f;--accent:#ffc247;--warning:#8a5200;--danger:#b3261e;--button:#f1f4f7;--button-hover:#e2e8ee;--focus:#1565c0;--series:#1565c0;--without:#6b7884}
+:root[data-theme=dark]{color-scheme:dark;--background:#10151b;--panel:#19212aee;--border:#33404d;--text:#eef2f5;--muted:#a5b3c0;--warning:#ffc247;--danger:#ff8f8f;--button:#25303b;--button-hover:#304050;--focus:#ffc247;--series:#5eb3ff;--without:#93a2b0}
 *{box-sizing:border-box}
 body{margin:0;height:100vh;overflow:hidden;background:var(--background);color:var(--text);font:14px/1.4 system-ui,sans-serif}
 #map{position:absolute;inset:0}
@@ -33,16 +33,41 @@ label{display:block;margin-top:8px}
 select,input[type=number]{display:block;width:100%;margin-top:4px}
 input[aria-invalid=true]{border-color:var(--danger)}
 input[type=range]{width:100%;margin:0;accent-color:var(--focus)}
+aside.junction{top:auto;bottom:32px;left:304px;right:304px;width:auto;max-width:640px;margin:0 auto;padding:12px 16px;max-height:60vh}
+.finding{font-size:16px;font-weight:600;margin:2px 0 8px}
+.demos{display:grid;gap:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.tiles .muted{font-size:12px}
+.figure{font-size:20px;font-weight:600}
+figure{margin:10px 0 0}
+figcaption{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
+.key{display:flex;align-items:center;gap:5px}
+.key i{width:16px;border-top:2px solid var(--series)}
+.key i.without{border-top:2px dashed var(--without)}
+.plot{position:relative}
+.plot svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.plot text{font-size:11px;fill:var(--muted)}
+.plot .grid{stroke:var(--border);stroke-width:1}
+.plot .cross{stroke:var(--muted);stroke-width:1}
+.plot .line{fill:none;stroke:var(--series);stroke-width:2;stroke-linejoin:round}
+.plot .line.without{stroke:var(--without);stroke-dasharray:5 4}
+.plot circle{fill:var(--series);stroke:var(--panel);stroke-width:2}
+.plot circle.without{fill:var(--without)}
+.tip{position:absolute;top:8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:5px 9px;font-size:12px;pointer-events:none;white-space:nowrap}
+details{font-size:12px;color:var(--muted)}
+table{border-collapse:collapse;color:var(--text);font-variant-numeric:tabular-nums}
+th,td{padding:1px 14px 1px 0;text-align:right;font-weight:400}
+th{color:var(--muted)}
 .check{display:flex;gap:6px;align-items:center}
 .legend{height:8px;border-radius:4px;background:linear-gradient(90deg,#e5484d,#f5a524,#3fb984);margin:4px 0}
 .ends{display:flex;justify-content:space-between}
 .credits{position:absolute;right:12px;bottom:8px;font-size:12px;pointer-events:none}
-.message{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(620px,90vw);background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 16px;opacity:0;transition:opacity .2s;pointer-events:none}
+.message{position:absolute;left:50%;top:20px;z-index:1;transform:translateX(-50%);max-width:min(620px,90vw);background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 16px;opacity:0;transition:opacity .2s;pointer-events:none}
 .message.visible{opacity:1}
 /* narrow screen: state on top, controls below, the map in between */
 @media(max-width:640px){
   aside{top:0;left:0;width:100%;max-height:30vh;border-radius:0 0 10px 10px}
   aside.controls{top:auto;right:0;bottom:0;max-height:36vh;border-radius:10px 10px 0 0}
-  .message{bottom:38vh}
+  .message{top:31vh}
   .credits{display:none}
 }

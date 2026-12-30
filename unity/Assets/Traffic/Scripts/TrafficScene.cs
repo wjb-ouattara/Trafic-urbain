@@ -125,7 +125,7 @@ namespace Traffic
 
         public void ShowJunction()
         {
-            if (Showcase != null) cityCamera.LookAt(Showcase.Centre, 95, 20, 28);
+            if (Showcase != null) cityCamera.LookAt(Showcase.Centre, 110, 245, 34);      // no building hides the queues
         }
 
         public void ShowWholeCity()

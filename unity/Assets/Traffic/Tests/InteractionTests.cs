@@ -70,6 +70,8 @@ namespace Traffic.Tests
             Assert.AreEqual(@"{""action"":""set_sensor_failure"",""road"":""12#0"",""failed"":false}",
                             JsonConvert.SerializeObject(Commands.SetSensorFailure("12#0", false)));
             Assert.AreEqual(@"{""action"":""clear_accidents""}", JsonConvert.SerializeObject(Commands.ClearAccidents()));
+            Assert.AreEqual(@"{""action"":""restart"",""scenario"":""demo_accident""}", JsonConvert.SerializeObject(Commands.Restart("demo_accident")));
+            Assert.AreEqual(@"{""action"":""set_speed"",""value"":10}", JsonConvert.SerializeObject(Commands.SetSpeed(10)));
         }
 
         [TestCase("Boulevard Moulay Youssef شارع مولاي يوسف", "Boulevard Moulay Youssef")]

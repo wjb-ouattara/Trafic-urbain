@@ -47,6 +47,7 @@ namespace Traffic
         [JsonProperty("t")] public double Time;
         [JsonProperty("clock")] public double Clock;
         [JsonProperty("scenario")] public string Scenario;
+        [JsonProperty("scenario_id")] public string ScenarioId;
         [JsonProperty("paused")] public bool Paused;
         [JsonProperty("finished")] public bool Finished;
         [JsonProperty("actual_speed")] public float ActualSpeed;
@@ -55,6 +56,7 @@ namespace Traffic
         [JsonProperty("accidents")] public AccidentState[] Accidents = Array.Empty<AccidentState>();
         [JsonProperty("failed_sensors")] public string[] FailedSensors = Array.Empty<string>();
         [JsonProperty("stats")] public Statistics Stats = new Statistics();
+        [JsonProperty("junction")] public JunctionState Junction;      // null when the city does not have the main junction
     }
 
     public class Statistics
@@ -62,6 +64,22 @@ namespace Traffic
         [JsonProperty("vehicles")] public int Vehicles;
         [JsonProperty("mean_speed_kmh")] public float MeanSpeedKmh;
         [JsonProperty("stopped")] public int Stopped;
+    }
+
+    /// <summary>Figures of the main junction now, and at the same time in the same simulation without any accident.</summary>
+    public class JunctionState
+    {
+        [JsonProperty("now")] public JunctionSample Now;
+        [JsonProperty("reference")] public JunctionSample Reference;
+        [JsonProperty("reference_state")] public string ReferenceState;
+    }
+
+    public class JunctionSample
+    {
+        [JsonProperty("stopped")] public float Stopped;
+        [JsonProperty("queue_m")] public int QueueLength;
+        [JsonProperty("speed_kmh")] public float? SpeedKmh;
+        [JsonProperty("wait_s")] public int? WaitSeconds;
     }
 
     public class AccidentState

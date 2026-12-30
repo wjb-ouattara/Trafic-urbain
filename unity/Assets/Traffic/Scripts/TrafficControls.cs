@@ -12,6 +12,7 @@ namespace Traffic
     public class TrafficControls : MonoBehaviour
     {
         const float ClickMargin = 5;                    // pixels
+        const int DemoSpeed = 10;
         const float IdleDelay = 2;                      // seconds before an unused mouse stops highlighting things
 
         public enum Target { Nothing, Vehicle, Sensor, Road }
@@ -45,7 +46,18 @@ namespace Traffic
             AddLightButton("Heure simulée", DayNight.Lighting.Clock);
             panel.AddButton("Vue", "Carrefour", () => false, scene.ShowJunction);
             panel.AddButton("Vue", "Toute la ville", () => false, scene.ShowWholeCity);
+            AddDemoButton("Trafic normal", "demo_normal");
+            AddDemoButton("Heure de pointe", "demo_rush_hour");
+            AddDemoButton("Accident", "demo_accident");
         }
+
+        /// <summary>Starts a short scenario from zero, fast enough to be shown in five minutes. Same as in the web page.</summary>
+        void AddDemoButton(string label, string scenario) =>
+            panel.AddButton("Démo", label, () => scene.Frame?.ScenarioId == scenario, () =>
+            {
+                Send(Commands.Restart(scenario));       // the server answers with its own message
+                scene.Send(Commands.SetSpeed(DemoSpeed));
+            });
 
         void AddLightButton(string label, DayNight.Lighting choice) =>
             panel.AddButton("Lumière", label, () => scene.dayNight.Choice == choice, () => scene.SetLight(choice));

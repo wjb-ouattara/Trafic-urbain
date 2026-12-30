@@ -1,0 +1,15 @@
+# Short demonstration, 3 of 3: demo_rush_hour.yaml with one accident just before the main junction.
+# The demand must stay the same as in demo_rush_hour.yaml, otherwise the comparison means nothing.
+name: "Démo : accident"
+description: "La même pointe, avec un accident de 20 minutes sur le boulevard Zerktouni à 7 h 50"
+seed: 42
+start_time: "07:40"
+duration_minutes: 50
+compare_with: demo_rush_hour
+demand:
+  - {at: "07:40", factor: 0.8}
+  - {at: "07:50", factor: 1.0}
+  - {at: "08:30", factor: 1.0}
+events:
+  # Boulevard Mohamed Zerktouni, all lanes of one direction, 20 minutes
+  - {at: "07:50", action: create_accident, lon: -7.629919, lat: 33.585681, duration: 1200, all_lanes: true}

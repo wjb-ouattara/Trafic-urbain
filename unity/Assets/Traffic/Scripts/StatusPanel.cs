@@ -32,10 +32,10 @@ namespace Traffic
         public string Message => Time.realtimeSinceStartup < messageEnd ? message : null;
 
         static float Scale => Mathf.Max(1, Screen.height / 900f);
-        static Rect StateArea => new Rect(16 * Scale, 16 * Scale, 330 * Scale, 190 * Scale);
+        static Rect StateArea => new Rect(16 * Scale, 16 * Scale, 330 * Scale, 224 * Scale);
         static Rect KeysArea => new Rect(16 * Scale, Screen.height - 148 * Scale, 460 * Scale, 132 * Scale);
 
-        static Rect ButtonsArea => new Rect(Screen.width - 566 * Scale, 16 * Scale, 550 * Scale, 82 * Scale);
+        static Rect ButtonsArea => new Rect(Screen.width - 566 * Scale, 16 * Scale, 550 * Scale, 118 * Scale);
 
         void Awake() => scene = GetComponent<TrafficScene>();
 
@@ -128,6 +128,22 @@ namespace Traffic
                    + $"{frame.Stats.Stopped} à l'arrêt\nVitesse moyenne {frame.Stats.MeanSpeedKmh.ToString("0.#", French)} km/h";
         }
 
+        /// <summary>Same figures and same sentence as the web page.</summary>
+        public static string DescribeJunction(JunctionState junction)
+        {
+            JunctionSample now = junction?.Now;
+            if (now == null) return "";
+            string speed = now.SpeedKmh.HasValue ? now.SpeedKmh.Value.ToString("0", French) + " km/h" : "–";
+            string wait = !now.WaitSeconds.HasValue ? "–" : now.WaitSeconds < 60 ? now.WaitSeconds + " s"
+                : $"{now.WaitSeconds / 60} min {now.WaitSeconds % 60:00}";
+            string text = $"\n\nCarrefour Zerktouni × Roudani\n{now.Stopped:0} voitures à l'arrêt, file {now.QueueLength} m\n{speed}, attente {wait} par voiture";
+            if (junction.ReferenceState == "computing") return text + "\nCalcul de la version sans accident…";
+            if (junction.Reference == null) return text;
+            double difference = Math.Round(now.Stopped - junction.Reference.Stopped);
+            return text + (Math.Abs(difference) < 3 ? "\nPresque comme sans accident"
+                : $"\n{Math.Abs(difference)} à l'arrêt de {(difference > 0 ? "plus" : "moins")} que sans accident");
+        }
+
         public static string DescribeVehicle(string type, float speedKmh)
         {
             switch (type)
@@ -172,6 +188,7 @@ namespace Traffic
                 state += "\nSuivi : " + DescribeVehicle(type, speed);
             clockStyle.normal.textColor = textStyle.normal.textColor = Color.white;
             Fill(StateArea, PanelColor);
+            if (scene.Connected) state += DescribeJunction(scene.Frame?.Junction);
             GUILayout.BeginArea(StateArea, GUI.skin.box);
             GUILayout.Label(scene.Frame == null ? "--:--:--" : FormatClock(scene.Frame.Clock), clockStyle);
             GUILayout.Label(state, textStyle);

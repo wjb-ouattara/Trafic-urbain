@@ -34,6 +34,7 @@ A scenario is a YAML file in `scenarios/`: a seed, a duration, a demand curve an
 | `normal_day.yaml` | 24 hours, morning and evening rush hours |
 | `rush_hour.yaml` | 2 hours, demand rises then falls |
 | `rush_hour_accident.yaml` | The same, with an accident on Boulevard Zerktouni |
+| `demo_normal.yaml`, `demo_rush_hour.yaml`, `demo_accident.yaml` | 50 minutes each: 5 minutes to show at speed ×10 |
 | `morning_demo.yaml` | 3 hours, trips unknown to the model: to show the live predictions |
 
 ```bash
@@ -50,6 +51,11 @@ python -m simulator.generate --replay data/runs/<run folder>
 # measure the effect of the accident
 python -m simulator.compare data/runs/<rush_hour run> data/runs/<rush_hour_accident run>
 ```
+
+The three short demonstrations start with one click, in the page and in the 3D view. Both show the figures of the
+Zerktouni x Roudani junction, next to those of the same simulation **without any accident**. This reference is computed once
+in the background (about a minute), then kept in `data/reference/`. `compare_with` in a scenario file names its reference.
+On five seeds, the accident takes the junction from less than 10 stopped vehicles to about 100.
 
 The same city, scenario, seed and SUMO version always give the same data. A replay is refused if the city was
 rebuilt since the run.
@@ -211,6 +217,8 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `simulator/scenario.py`: scenario files, replay and execution
 - `simulator/generate.py`: fast generation without any interface
 - `simulator/dataset.py`: many different days, for a model; `simulator/dataset_report.py`: checks them
+- `simulator/junction.py`: figures of the main junction, for the screens only
+- `simulator/reference.py`: the same simulation without the accident
 - `simulator/compare.py`: traffic difference between two runs
 - `simulator/stream.py`: optional copy of the observations to Kafka
 - `prediction/live.py`: from Kafka to MySQL, with predictions; `prediction/forecaster.py`: the predictions themselves

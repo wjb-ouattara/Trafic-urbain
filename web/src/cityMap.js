@@ -1,4 +1,4 @@
-import {AmbientLight, Deck, DirectionalLight, LightingEffect} from "@deck.gl/core";
+import {AmbientLight, Deck, DirectionalLight, LightingEffect, MapView} from "@deck.gl/core";
 import {PathLayer, ScatterplotLayer, SolidPolygonLayer} from "@deck.gl/layers";
 import {formatClock} from "./format.js";
 import {flowColor, interpolateVehicles, junctionView, overview, sizeOf, vehicleColor, vehicleFootprint} from "./geometry.js";
@@ -22,7 +22,7 @@ export class CityMap {
     const view = this.views.junction ?? this.views.city;
     this.zoom = view.zoom;
     this.deck = new Deck({
-      parent: container, initialViewState: view, controller: true, layers: [],
+      parent: container, views: new MapView({id: "map", controller: true}), initialViewState: view, layers: [],
       deviceProps: {type: "webgl"},             // same drawing everywhere: WebGPU is still missing on some computers
       getTooltip: info => {
         const text = info.object && this.describe(info.object, info.layer.id);
@@ -50,6 +50,11 @@ export class CityMap {
       ambient: new AmbientLight({color: [255, 255, 255], intensity: colors.ambient}),
       sun: new DirectionalLight({color: [255, 244, 225], intensity: 1.6, direction: [-1, 2, -3]}),
     })]});
+  }
+
+  /** Pixels hidden by a panel at the bottom: the centre of the view moves up accordingly. */
+  setHiddenBottom(pixels) {
+    this.deck.setProps({views: new MapView({id: "map", controller: true, padding: {bottom: pixels}})});
   }
 
   /** name: "city" or "junction". */

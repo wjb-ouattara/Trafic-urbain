@@ -12,7 +12,9 @@ namespace Traffic.Tests
             ""accidents"":[{""lon"":-7.64,""lat"":33.59,""name"":""x"",""duration"":600,""started_at"":null}],
             ""sensors"":{""a"":[null,0,60.0]},""failed_sensors"":[],
             ""stats"":{""vehicles"":2,""mean_speed_kmh"":21.5,""stopped"":1},""speed"":1,""actual_speed"":1.0,
-            ""paused"":false,""scenario"":null,""clock"":25261.5,""finished"":false,""new_field"":[1,2]}";
+            ""paused"":false,""scenario"":null,""clock"":25261.5,""finished"":false,""scenario_id"":""demo_accident"",
+            ""junction"":{""now"":{""t"":60,""stopped"":97.6,""queue_m"":218,""speed_kmh"":null,""wait_s"":426},
+                ""reference"":{""t"":60,""stopped"":5.2,""queue_m"":30,""speed_kmh"":31.0,""wait_s"":4},""reference_state"":""ready""},""new_field"":[1,2]}";
 
         [Test]
         public void ReadsAFrame()
@@ -28,6 +30,19 @@ namespace Traffic.Tests
             Assert.AreEqual('r', frame.TrafficLights[1].State);
             Assert.IsNull(frame.Accidents[0].StartedAt);
             Assert.AreEqual(1, frame.Stats.Stopped);
+        }
+
+        [Test]
+        public void DescribesTheJunction()
+        {
+            JunctionState junction = JsonConvert.DeserializeObject<TrafficFrame>(Frame).Junction;
+            string text = StatusPanel.DescribeJunction(junction);
+            StringAssert.Contains("98 voitures à l'arrêt, file 218 m", text);
+            StringAssert.Contains("attente 7 min 06", text);
+            StringAssert.Contains("92 à l'arrêt de plus que sans accident", text);
+            junction.Reference = null;      // no fair comparison
+            StringAssert.DoesNotContain("sans accident", StatusPanel.DescribeJunction(junction));
+            Assert.AreEqual("", StatusPanel.DescribeJunction(null));
         }
 
         [Test]

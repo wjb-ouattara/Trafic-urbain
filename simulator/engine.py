@@ -23,6 +23,8 @@ except ImportError:       # fallback: SUMO in a separate process
     import traci
 from traci import constants as tc
 
+from .junction import JunctionMonitor
+
 ROOT = Path(__file__).resolve().parent.parent
 CITY_DIR = ROOT / "data" / "city"
 RUNS_DIR = ROOT / "data" / "runs"
@@ -64,6 +66,7 @@ class SimulationEngine:
         self.roads = [e for e in self.net.getEdges() if e.allows("passenger")]
         self.road_index = {e.getID(): i for i, e in enumerate(self.roads)}
         self.speed_limits = np.array([e.getSpeed() for e in self.roads])
+        self.junction = JunctionMonitor.create(self.net)     # None when the city does not have it
         self.running = False
         self.start()
 
@@ -113,6 +116,8 @@ class SimulationEngine:
         self.period_speed_sum, self.period_count = np.zeros(n), np.zeros(n)
         self.current_speed_sum, self.current_count = np.zeros(n), np.zeros(n)
         self.vehicles = {}
+        if self.junction:
+            self.junction.reset()
         self.run_dir = None
         if self.record:
             self.run_dir = RUNS_DIR / f"{datetime.now():%Y%m%d-%H%M%S-%f}-seed{self.seed}"
@@ -145,11 +150,13 @@ class SimulationEngine:
         self.teleport_count += traci.simulation.getStartingTeleportNumber()
         for vehicle_id in traci.simulation.getDepartedIDList():
             traci.vehicle.subscribe(vehicle_id, [tc.VAR_POSITION, tc.VAR_ANGLE, tc.VAR_SPEED,
-                                                 tc.VAR_ROAD_ID, tc.VAR_TYPE])
+                                                 tc.VAR_ROAD_ID, tc.VAR_LANEPOSITION, tc.VAR_TYPE])
         self.vehicles = traci.vehicle.getAllSubscriptionResults()
         self._update_accidents()
         if self.time % 1 == 0:
             self._measure_ground_truth()
+            if self.junction:
+                self.junction.measure(self.time, self.vehicles, self.accidents)
         if self.time % AGGREGATION_PERIOD == 0:
             self._read_sensors()
             self._write_ground_truth()

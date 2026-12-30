@@ -5,8 +5,8 @@ chcp 65001 >nul
 title Démo du trafic urbain
 set DISTRO=Ubuntu-24.04
 set PORT=8001
-rem first scenario: morning rush hour, by daylight. Another one can be chosen in the control centre.
-set SCENARIO=scenarios/rush_hour.yaml
+rem first scenario: short rush hour. The other ones are one click away in the control centre and in the 3D view.
+set SCENARIO=scenarios/demo_rush_hour.yaml
 set PROGRAM=%~dp0unity\Build\Traffic.exe
 
 curl -s -o nul -m 2 http://localhost:%PORT%/api/scenarios

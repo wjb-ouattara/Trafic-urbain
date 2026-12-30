@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {describeState, formatClock, formatDuration} from "../src/format.js";
 import {flowColor, interpolateVehicles, junctionView, overview, vehicleFootprint} from "../src/geometry.js";
+import {axisTop, compareText, formatWait, linePath, nearestRow} from "../src/junction.js";
 import {savedTheme} from "../src/theme.js";
 
 describe("map", () => {
@@ -60,5 +61,26 @@ describe("texts", () => {
     expect(describeState(frame)).toBe("Vitesse réelle ×9,8, accident en attente de place");
     expect(describeState({...frame, paused: true})).toBe("En pause");
     expect(describeState({...frame, finished: true, paused: true})).toBe("Scénario terminé");
+  });
+});
+
+describe("junction", () => {
+  const sample = stopped => ({t: 900, stopped, queue_m: 80, speed_kmh: 10, wait_s: 70});
+
+  it("says what the accident changes, and only when the comparison is fair", () => {
+    const state = (a, b) => compareText({now: sample(a), reference: sample(b), reference_state: "ready"});
+    expect(state(97.6, 5.2)).toBe("92 voitures à l'arrêt de plus que sans accident");
+    expect(state(5, 9)).toBe("4 voitures à l'arrêt de moins que sans accident");
+    expect(state(6.4, 5)).toContain("Presque autant");
+    expect(compareText({now: sample(90), reference: null, reference_state: "changed"})).toContain("plus de comparaison");
+    expect(compareText({now: null, reference: null, reference_state: "ready"})).toContain("Premières mesures");
+  });
+
+  it("formats waiting times and draws the curve", () => {
+    expect([null, 8, 426].map(formatWait)).toEqual(["–", "8 s", "7 min 06"]);
+    expect([3, 20, 103, 2300].map(axisTop)).toEqual([20, 20, 150, 3000]);
+    expect(linePath([[10, 1], [20, 3]], t => t, v => 10 - v)).toBe("M10.0 9.0L20.0 7.0");
+    expect(nearestRow([[10, 1], [20, 3]], 17)).toEqual([20, 3]);
+    expect(nearestRow([], 17)).toBeUndefined();
   });
 });
