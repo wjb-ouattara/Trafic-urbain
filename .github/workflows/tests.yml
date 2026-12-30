@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash           # with pipefail: a failed test stays failed behind "| tee"
+
 concurrency:              # a new push stops the tests of the previous one
   group: tests-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
@@ -44,7 +48,7 @@ jobs:
 
   web:
     name: Web page
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
