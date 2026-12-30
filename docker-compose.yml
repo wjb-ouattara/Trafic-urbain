@@ -114,6 +114,23 @@ services:
       start_period: 60s
       retries: 10
 
+  # Works, then stops:  docker compose run --rm spark
+  spark:
+    build: ./analysis
+    image: urban-traffic-spark:4.3.0
+    profiles: [spark]
+    environment:
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?copy .env.example to .env and choose the passwords}
+      PYTHONDONTWRITEBYTECODE: 1
+    volumes:
+      - ./analysis:/project/analysis:ro
+      - ./database/schema.sql:/project/database/schema.sql:ro
+      - ./data/dataset:/project/data/dataset:ro
+      - ./data/history:/project/data/history
+    depends_on:
+      mysql: {condition: service_healthy}
+    mem_limit: 2g
+
 volumes:
   airflow-state:
   kafka-data:

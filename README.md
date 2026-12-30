@@ -185,6 +185,37 @@ python -m prediction.release compare
 python -m prediction.release replace
 ```
 
+## History of all the days (Spark)
+
+Grafana follows one simulation at a time. Spark summarises **all the days** of `data/dataset`: the usual, quiet and busy
+traffic of each road by quarter of an hour, its speed, and the losses and delays of each sensor.
+
+```bash
+docker compose --profile spark build spark     # once (a few minutes)
+docker compose run --rm spark                  # after new days: less than a minute, then it stops
+```
+
+```
+data/dataset (observations only) ─► Spark ─► data/history (Parquet, one folder per day) ─► Spark ─► MySQL ─► Grafana
+```
+
+The result is on http://localhost:3001/d/traffic-history. Days already converted are not read again, and both tables are
+replaced at once. The names of the roads are written by `prediction.live`: run it once to see them. A MySQL server that
+is not running is started by the command.
+
+**Is Spark needed here? No.** For 31 days (7.2 million measurements), on the same computer:
+
+| | Time |
+|---|---|
+| Spark, everything (4 tasks) | about 41 s, of which 5 s to start |
+| Spark, when Parquet is ready | about 24 s |
+| Plain Python, 4 processes | 23 s |
+| Plain Python, 1 process | 93 s |
+
+The measurements take 0.9 GB in JSON and 49 MB in Parquet. Spark becomes useful when the data no longer fit on one computer;
+here it runs on a single one (`local[4,3]`). `python -m analysis.check_history` computes everything again without Spark
+and checks that the stored summary is the same.
+
 ## Control centre (React)
 
 The page lists the files of `scenarios/`. Choosing a scenario or a seed changes nothing until **Appliquer et
@@ -271,9 +302,10 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `simulator/reference.py`: the same simulation without the accident
 - `simulator/compare.py`: traffic difference between two runs
 - `simulator/stream.py`: optional copy of the observations to Kafka
-- `grafana/`: connection and dashboard; `database/grafana_user.sh`: its read-only user
+- `grafana/`: connection and dashboards; `database/grafana_user.sh`: its read-only user
 - `prediction/live.py`: from Kafka to MySQL, with predictions; `prediction/forecaster.py`: the predictions themselves
 - `prediction/features.py`: what a model knows at a given time; `prediction/build_table.py`: the training table
+- `analysis/history.py`: the Spark summary of all the days; `analysis/check_history.py`: the same without Spark, to check it
 - `airflow/`: the automatic chain (`dags/improve_model.py`) and its Docker image
 - `simulator/check_day.py`: accepts or sets aside a new day
 - `prediction/train.py`: the training of the notebook, without Colab; `prediction/release.py`: comparison and replacement

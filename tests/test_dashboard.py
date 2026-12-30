@@ -1,4 +1,4 @@
-"""The Grafana dashboard: files that hold together, and queries that MySQL accepts."""
+"""The Grafana dashboards: files that hold together, and queries that MySQL accepts."""
 import json
 import re
 from types import SimpleNamespace
@@ -8,14 +8,24 @@ import pytest
 from prediction.build_table import ROOT
 from prediction.forecaster import road_names
 
-DASHBOARD = json.loads((ROOT / "grafana" / "dashboards" / "traffic.json").read_text(encoding="utf-8"))
-QUERIES = {f"panel {panel['title']}": panel["targets"][0]["rawSql"] for panel in DASHBOARD["panels"]}
-QUERIES.update({f"menu {menu['label']}": menu["query"] for menu in DASHBOARD["templating"]["list"]})
+DASHBOARDS = {path.stem: json.loads(path.read_text(encoding="utf-8"))
+              for path in (ROOT / "grafana" / "dashboards").glob("*.json")}
+QUERIES = {f"{name}: {panel['title']}": panel["targets"][0]["rawSql"]
+           for name, dashboard in DASHBOARDS.items() for panel in dashboard["panels"]}
+QUERIES.update({f"{name}: menu {menu['label']}": menu["query"]
+                for name, dashboard in DASHBOARDS.items() for menu in dashboard["templating"]["list"]})
+
+
+def test_the_links_between_dashboards_exist():
+    assert set(DASHBOARDS) == {"traffic", "history"}
+    known = {dashboard["uid"] for dashboard in DASHBOARDS.values()}
+    for dashboard in DASHBOARDS.values():
+        assert {re.match(r"/d/([\w-]+)", link["url"])[1] for link in dashboard["links"]} <= known
 
 
 def test_only_the_tables_of_the_schema_are_read():
     tables = set(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", (ROOT / "database" / "schema.sql").read_text(encoding="utf-8")))
-    assert tables == {"runs", "observations", "predictions", "roads"}
+    assert tables == {"runs", "observations", "predictions", "roads", "history_profile", "history_sensors"}
     for name, query in QUERIES.items():
         assert set(re.findall(r"(?:FROM|JOIN) (\w+)", query)) <= tables, name
 

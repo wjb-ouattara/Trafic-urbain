@@ -46,6 +46,18 @@
       "keepTime": false,
       "tags": [],
       "tooltip": ""
+    },
+    {
+      "title": "Historique",
+      "type": "link",
+      "url": "/d/traffic-history",
+      "icon": "external link",
+      "targetBlank": false,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "tooltip": ""
     }
   ],
   "templating": {
