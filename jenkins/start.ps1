@@ -25,7 +25,7 @@ if (-not (Test-Path $java)) {
 }
 
 Write-Step 'Jenkins (la première fois, quelques minutes)...'
-if (-not (Test-Command { docker compose --profile jenkins up -d --wait --wait-timeout 240 jenkins })) {
+if (-not (Test-Command { docker compose --profile jenkins up -d --build --wait --wait-timeout 240 jenkins })) {
     Write-Problem 'Jenkins ne démarre pas. Son message : docker compose logs jenkins'
     exit 1
 }

@@ -27,6 +27,8 @@ jobs:
       pipelineJob('vue-3d') {
         displayName('Vue 3D')
         description('Tests Unity, puis construction de Traffic.exe, pour chaque nouvelle version de la branche main.')
+        // also in the Jenkinsfile, but this job is written again at each start: without this line, Jenkins would stop asking GitHub
+        properties { pipelineTriggers { triggers { pollSCM { scmpoll_spec('H/5 * * * *') } } } }
         definition {
           cpsScm {
             // only main, never the proposals of strangers: what runs here runs on the owner's computer
