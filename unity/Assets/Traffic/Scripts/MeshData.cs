@@ -35,25 +35,14 @@ namespace Traffic
                 AddTriangle(first + corners[i], first + corners[i + 2], first + corners[i + 1]);
         }
 
-        /// <summary>
-        /// Vertical walls. When tile is given (in metres), a texture of tilesPerImage x tilesPerImage windows is laid
-        /// so that every wall shows whole windows only.
-        /// </summary>
-        public void AddWalls(List<Vector2> outline, float height, float tile = 0, int tilesPerImage = 1, int shift = 0)
+        /// <summary>Plain vertical walls, from the ground.</summary>
+        public void AddWalls(List<Vector2> outline, float height)
         {
             for (int i = 0; i < outline.Count; i++)
             {
                 Vector2 p = outline[i], q = outline[(i + 1) % outline.Count], d = (q - p).normalized;
                 var outside = new Vector3(d.y, 0, -d.x);
-                float left = 0, right = 0, top = 0;
-                if (tile > 0)
-                {
-                    left = (float)((shift + i * 3) % tilesPerImage) / tilesPerImage;
-                    right = left + Mathf.Floor((q - p).magnitude / tile + 0.3f) / tilesPerImage;
-                    top = Mathf.Max(1, Mathf.Round(height / tile)) / tilesPerImage;
-                }
-                int bottomP = AddVertex(p, 0, outside, new Vector2(left, 0)), topP = AddVertex(p, height, outside, new Vector2(left, top));
-                int bottomQ = AddVertex(q, 0, outside, new Vector2(right, 0)), topQ = AddVertex(q, height, outside, new Vector2(right, top));
+                int bottomP = AddVertex(p, 0, outside), topP = AddVertex(p, height, outside), bottomQ = AddVertex(q, 0, outside), topQ = AddVertex(q, height, outside);
                 AddTriangle(bottomP, topP, topQ);
                 AddTriangle(bottomP, topQ, bottomQ);
             }

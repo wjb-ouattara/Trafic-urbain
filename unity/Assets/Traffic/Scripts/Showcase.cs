@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Traffic
 {
@@ -13,8 +14,9 @@ namespace Traffic
         // Boulevard Mohamed Zerktouni x Boulevard Brahim Roudani, Casablanca: the busiest lights of the simulation
         const double Lon = -7.629656, Lat = 33.585537;
         const float BuildingRadius = 190;
-        const float Tile = 3.2f;                    // metres per window
-        const int TilesPerImage = 8;
+        const float DetailDistance = 130;           // metres from the camera; further away, the light version is shown
+        const float ShopLightRadius = 90;
+        const int MaxShopLights = 24;
         const float LampHeight = 8, HeadHeight = 5.7f, LensGap = 0.38f;
 
         readonly Transform root;
@@ -23,8 +25,9 @@ namespace Traffic
         readonly CityMap map;
         readonly Dictionary<int, (Vector3 position, Quaternion rotation)> heads = new Dictionary<int, (Vector3, Quaternion)>();
         readonly List<Light> lamps = new List<Light>();
-        readonly List<MeshRenderer> detailed = new List<MeshRenderer>();
-        MeshRenderer facades, bulbs;
+        readonly List<MeshRenderer> panes = new List<MeshRenderer>();
+        MeshRenderer bulbs;
+        int shopLights;
         bool night;
 
         public Vector3 Centre { get; }
@@ -49,27 +52,44 @@ namespace Traffic
             return null;
         }
 
-        /// <summary>The detailed facades replace the plain blocks of these buildings.</summary>
+        /// <summary>The detailed buildings replace the plain blocks here.</summary>
         public bool Includes(Building building) =>
             Array.Exists(building.Footprint, p => (geo.ToWorld(p[0], p[1]) - Centre).magnitude < BuildingRadius);
 
-        public void BuildFacades()
+        public void BuildBuildings()
         {
-            MeshData walls = new MeshData(), roofs = new MeshData();
-            int number = 0;
             Building model = ClosestLargeBuilding();
-            if (model != null) AddDetailedBuilding(model);
+            var centre = new Vector2(Centre.x, Centre.z);
+            var streets = new RoadPicker(map, geo);
+            var all = new List<(Building building, List<Vector2> outline)>();
             foreach (Building building in map.Buildings)
+                if (CityMeshes.TryGetOutline(building.Footprint, geo, out List<Vector2> outline) && (outline[0] - centre).magnitude < BuildingRadius * 3)
+                    all.Add((building, outline));
+            MeshData paving = new MeshData(), edge = new MeshData();
+            for (int i = 0; i < all.Count; i++)
             {
-                if (building == model || !Includes(building) || !CityMeshes.TryGetOutline(building.Footprint, geo, out List<Vector2> outline)) continue;
-                roofs.AddFlatPolygon(outline, building.Height);
-                walls.AddWalls(outline, building.Height, Tile, TilesPerImage, number++);
+                (Building building, List<Vector2> outline) = all[i];
+                if (!Includes(building)) continue;
+                bool isModel = building == model;
+                WallSide SideOf(Vector2 from, Vector2 to)
+                {
+                    Vector2 d = (to - from).normalized, outwards = new Vector2(d.y, -d.x);
+                    foreach (float part in new[] { 0.2f, 0.5f, 0.8f })
+                        if (all.Exists(other => other.building != building && Contains(other.outline, Vector2.Lerp(from, to, part) + outwards * 0.8f))) return WallSide.Blind;
+                    return streets.Find((from + to) / 2 + outwards * 9, 6, out _) != null ? WallSide.Street : WallSide.Back;
+                }
+                AddDetailedBuilding(outline, building.Height, isModel ? BuildingStyle.Corner : BuildingStyle.Draw(i, building.Height), SideOf, isModel ? outline.Count + 5 : i);
+                // paved all around, a step above the road: the closest lane is further than this
+                const float top = 0.34f;
+                List<Vector2> outer = DetailedBuilding.Offset(outline, isModel ? 2.4f : 1.4f);
+                paving.AddFlatPolygon(outer, top, metric: true);
+                edge.AddWalls(outer, top);
             }
-            facades = Add("Facades", walls.ToMesh("Facades"), materials.FacadeDay);
-            Add("Roofs", roofs.ToMesh("Roofs"), materials.Building);
+            Add("Paving", paving.ToMesh("Paving"), materials.Pavement);
+            Add("Paving edge", edge.ToMesh("Paving edge"), materials.Kerb);
         }
 
-        /// <summary>The corner building, shown with all its details as a model for the others.</summary>
+        /// <summary>The corner building, with the large sign and the long balconies.</summary>
         Building ClosestLargeBuilding()
         {
             Building closest = null;
@@ -85,28 +105,50 @@ namespace Traffic
             return closest;
         }
 
-        void AddDetailedBuilding(Building building)
+        /// <summary>Two versions of the same building: every detail nearby, a light one further away.</summary>
+        void AddDetailedBuilding(List<Vector2> outline, float height, BuildingStyle style, Func<Vector2, Vector2, WallSide> sideOf, int seed)
         {
-            if (!CityMeshes.TryGetOutline(building.Footprint, geo, out List<Vector2> outline)) return;
-            var streets = new RoadPicker(map, geo);
-            bool FacesStreet(Vector2 middle, Vector2 outwards) => streets.Find(middle + outwards * 9, 6, out _) != null;
-            var details = new DetailedBuilding(outline, building.Height, FacesStreet, new Vector2(Centre.x, Centre.z), outline.Count + 5);
-            MeshRenderer view = Add("Detailed building", details.Mesh, materials.Plaster);
-            view.sharedMaterials = materials.BuildingParts(night);
-            detailed.Add(view);
-            foreach (Vector3 place in details.ShopLights) AddShopLight(place);
-            // paved all around, a step above the road: the closest lane is further than this
-            const float width = 2.4f, top = 0.34f;
-            MeshData paving = new MeshData(), edge = new MeshData();
-            List<Vector2> outer = DetailedBuilding.Offset(outline, width);
-            paving.AddFlatPolygon(outer, top, metric: true);
-            edge.AddWalls(outer, top, 1, 1, 0);
-            Add("Paving", paving.ToMesh("Paving"), materials.Pavement);
-            Add("Paving edge", edge.ToMesh("Paving edge"), materials.Kerb);
+            var centre = new Vector2(Centre.x, Centre.z);
+            var levels = new LOD[2];
+            var group = new GameObject("Building", typeof(LODGroup)).GetComponent<LODGroup>();
+            group.transform.SetParent(root, false);
+            for (int level = 0; level < 2; level++)
+            {
+                var details = new DetailedBuilding(outline, height, style, sideOf, centre, seed, simple: level == 1);
+                MeshRenderer walls = Add("Walls", details.Mesh, null), view = Add("Panes", details.Panes, null);
+                walls.sharedMaterials = materials.BuildingParts(style);
+                view.shadowCastingMode = ShadowCastingMode.Off;
+                view.sharedMaterials = materials.BuildingPanes(night);
+                panes.Add(view);
+                walls.transform.SetParent(group.transform, false);
+                view.transform.SetParent(group.transform, false);
+                levels[level] = new LOD(level == 0 ? 0.5f : 0, new Renderer[] { walls, view });
+                if (level == 0)
+                    foreach (Vector3 place in details.ShopLights)
+                        if (shopLights < MaxShopLights && (place - Centre).magnitude < ShopLightRadius) AddShopLight(place);
+            }
+            group.SetLODs(levels);
+            group.RecalculateBounds();
+            // share of the screen height taken by the building at this distance, as Unity counts it
+            float share = group.size * QualitySettings.lodBias / (2 * DetailDistance * Mathf.Tan(Camera.main.fieldOfView / 2 * Mathf.Deg2Rad));
+            levels[0].screenRelativeTransitionHeight = Mathf.Min(share, 0.98f);
+            group.SetLODs(levels);
+        }
+
+        static bool Contains(List<Vector2> outline, Vector2 point)
+        {
+            bool inside = false;
+            for (int i = 0, j = outline.Count - 1; i < outline.Count; j = i++)
+            {
+                Vector2 a = outline[i], b = outline[j];
+                if (a.y > point.y != b.y > point.y && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+            }
+            return inside;
         }
 
         void AddShopLight(Vector3 place)
         {
+            shopLights++;
             var lamp = new GameObject("Shop light", typeof(Light)).GetComponent<Light>();
             lamp.transform.SetParent(root, false);
             lamp.transform.position = place;
@@ -156,14 +198,19 @@ namespace Traffic
             bulbs = Add("Lamps", bulb.ToMesh("Lamps"), materials.LampOff);
             Add("Trunks", trunks.ToMesh("Trunks"), materials.Trunk);
             Add("Leaves", leaves.ToMesh("Leaves"), materials.Leaves);
-            SetNight(night);
+            ShowNight();
         }
 
         public void SetNight(bool value)
         {
+            if (night == value) return;
             night = value;
-            facades.sharedMaterial = night ? materials.FacadeNight : materials.FacadeDay;
-            foreach (MeshRenderer view in detailed) view.sharedMaterials = materials.BuildingParts(night);
+            ShowNight();
+        }
+
+        void ShowNight()
+        {
+            foreach (MeshRenderer view in panes) view.sharedMaterials = materials.BuildingPanes(night);
             if (bulbs != null) bulbs.sharedMaterial = night ? materials.LampOn : materials.LampOff;
             foreach (Light lamp in lamps) lamp.enabled = night;
         }

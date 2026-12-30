@@ -152,7 +152,7 @@ namespace Traffic
             Showcase = Showcase.Create(map, Geo, city.transform, materials);
             if (Showcase != null)
             {
-                Showcase.BuildFacades();
+                Showcase.BuildBuildings();
                 dayNight.SetStreet(Showcase.Centre, 260);
             }
             AddPart("Buildings", CityMeshes.Buildings(Array.FindAll(map.Buildings, b => Showcase == null || !Showcase.Includes(b)), Geo), materials.Building);

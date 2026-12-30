@@ -17,18 +17,23 @@ namespace Traffic
         public Material VehicleDetails, VehicleLampsDay, VehicleLampsNight, HeadlightBeam;
 
         [Header("Detailed junction")]
-        public Material Pavement, Kerb, Paint, Metal, LightBox, LampOff, LampOn, Trunk, Leaves, FacadeDay, FacadeNight;
+        public Material Pavement, Kerb, Paint, Metal, LightBox, LampOff, LampOn, Trunk, Leaves;
 
         [Header("Detailed buildings")]
-        public Material Plaster, PlasterAccent, FacadeStone, WindowFrame, WindowGlass, WindowLit, ShopGlassDay, ShopGlassNight, SignsDay, SignsNight,
-            Shutters, Awnings, Roof, Equipment;
+        public Material[] Plasters = Array.Empty<Material>();       // as many of each as BuildingStyle says
+        public Material[] Accents = Array.Empty<Material>(), Shutters = Array.Empty<Material>(), Roofs = Array.Empty<Material>();
+        public Material FacadeStone, WindowFrame, WindowGlass, WindowLit, ShopGlassDay, ShopGlassNight, SignsDay, SignsNight, Awnings, Equipment;
 
-        /// <summary>In the order of the parts of DetailedBuilding.</summary>
-        public Material[] BuildingParts(bool night) => new[]
+        /// <summary>In the order of the parts of DetailedBuilding.Mesh.</summary>
+        public Material[] BuildingParts(BuildingStyle style) => new[]
         {
-            Plaster, PlasterAccent, FacadeStone, WindowFrame, WindowGlass, night ? WindowLit : WindowGlass, night ? ShopGlassNight : ShopGlassDay,
-            night ? SignsNight : SignsDay, Shutters, Awnings, Roof, Equipment,
+            Plasters[style.Wall], Accents[style.Accent], FacadeStone, WindowFrame, Shutters[style.Shutters], Awnings, Roofs[style.Roof], Equipment,
         };
+
+        /// <summary>In the order of the parts of DetailedBuilding.Panes.</summary>
+        public Material[] BuildingPanes(bool night) => night
+            ? new[] { WindowGlass, WindowLit, ShopGlassNight, SignsNight }
+            : new[] { WindowGlass, WindowGlass, ShopGlassDay, SignsDay };
 
         /// <summary>Cars have various colours, never red: red means accident. A given car always keeps its colour.</summary>
         public Material PaintOf(string type, int number) =>

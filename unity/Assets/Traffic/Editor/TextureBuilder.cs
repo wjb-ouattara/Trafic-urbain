@@ -9,36 +9,6 @@ namespace Traffic.EditorTools
     public static class TextureBuilder
     {
         const string Folder = SceneCreator.Root + "/Textures";
-        const int Windows = 8, Cell = 64;           // 8 x 8 windows of 64 pixels, see Showcase.TilesPerImage
-
-        public static Texture2D Facade()
-        {
-            var wall = new Color(0.9f, 0.87f, 0.8f);
-            return Save("Facade", Windows * Cell, Windows * Cell, TextureWrapMode.Repeat, (x, y) =>
-            {
-                int u = x % Cell, v = y % Cell;
-                if (v < 3) return wall * 0.82f;                                             // floor line
-                if (u < 15 || u > 48 || v < 16 || v > 52) return v >= 12 && v < 16 && u >= 12 && u <= 51 ? wall * 0.75f : wall;
-                if (u < 18 || u > 45 || v < 19 || v > 49 || Mathf.Abs(u - 32) < 2) return new Color(0.96f, 0.96f, 0.95f);
-                return Color.Lerp(new Color(0.16f, 0.22f, 0.3f), new Color(0.36f, 0.46f, 0.56f), (v - 19) / 30f);
-            });
-        }
-
-        /// <summary>About one window out of three is lit at night. The seed keeps the image identical each time.</summary>
-        public static Texture2D FacadeLights()
-        {
-            var random = new System.Random(7);
-            var lit = new Color[Windows * Windows];
-            for (int i = 0; i < lit.Length; i++)
-                lit[i] = random.NextDouble() > 0.35 ? Color.black
-                    : Color.Lerp(new Color(1, 0.72f, 0.38f), new Color(0.95f, 0.92f, 0.8f), (float)random.NextDouble()) * (0.55f + 0.45f * (float)random.NextDouble());
-            return Save("Facade Lights", Windows * Cell, Windows * Cell, TextureWrapMode.Repeat, (x, y) =>
-            {
-                int u = x % Cell, v = y % Cell;
-                bool glass = u >= 18 && u <= 45 && v >= 19 && v <= 49 && Mathf.Abs(u - 32) >= 2;
-                return glass ? lit[y / Cell * Windows + x / Cell] : Color.black;
-            });
-        }
 
         /// <summary>16 rooms seen through a window: walls, a lit ceiling, furniture and curtains more or less open.</summary>
         public static Texture2D Rooms()

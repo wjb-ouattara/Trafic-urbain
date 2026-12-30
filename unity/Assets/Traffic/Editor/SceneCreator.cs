@@ -99,11 +99,17 @@ namespace Traffic.EditorTools
                 LampOn = Bright("Lamp On", 4, 3.1f, 2),
                 Trunk = Matte("Trunk", 0.45f, 0.35f, 0.25f),
                 Leaves = Matte("Leaves", 0.2f, 0.42f, 0.18f),
-                FacadeDay = Textured(Matte("Facade Day", 1, 1, 1), TextureBuilder.Facade()),
-                FacadeNight = Lit(Textured(Matte("Facade Night", 1, 1, 1), TextureBuilder.Facade()), TextureBuilder.FacadeLights()),
 
-                Plaster = Relief(Matte("Plaster", 1.45f, 1.45f, 1.42f), "plastered_wall", 3, 0.7f),
-                PlasterAccent = Relief(Matte("Plaster Accent", 1.12f, 0.98f, 0.8f), "plastered_wall", 3, 0.7f),
+                Plasters = new[]
+                {
+                    Plastered("Plaster White", 1.45f, 1.45f, 1.42f), Plastered("Plaster Cream", 1.42f, 1.33f, 1.12f), Plastered("Plaster Grey", 1.05f, 1.1f, 1.15f),
+                    Plastered("Plaster Sand", 1.3f, 1.2f, 1.03f), Plastered("Plaster Pale", 1.38f, 1.4f, 1.46f),
+                },
+                Accents = new[]
+                {
+                    Plastered("Accent Ochre", 1.12f, 0.98f, 0.8f), Plastered("Accent White", 1.5f, 1.5f, 1.48f),
+                    Plastered("Accent Slate", 0.5f, 0.55f, 0.62f), Plastered("Accent Brown", 0.72f, 0.58f, 0.46f),
+                },
                 FacadeStone = Relief(Matte("Facade Stone", 0.95f, 1.06f, 1.2f), "preconcrete_wall_001_long", 3.5f, 1),
                 WindowFrame = Satin("Window Frame", 0.09f, 0.1f, 0.115f, 0.55f),
                 WindowGlass = Glass(Textured(Matte("Window Glass", 0.6f, 0.68f, 0.76f), TextureBuilder.Rooms())),
@@ -112,9 +118,16 @@ namespace Traffic.EditorTools
                 ShopGlassNight = Lit(Glass(Textured(Matte("Shop Glass Night", 0.9f, 0.9f, 0.9f), TextureBuilder.Shops())), TextureBuilder.Shops(), new Color(2.3f, 1.9f, 1.4f)),
                 SignsDay = Textured(Satin("Signs Day", 1, 1, 1, 0.35f), Signs()),
                 SignsNight = Lit(Textured(Satin("Signs Night", 1, 1, 1, 0.35f), Signs()), Signs(), new Color(1.3f, 1.3f, 1.3f)),
-                Shutters = Satin("Shutters", 0.86f, 0.85f, 0.81f, 0.3f),
+                Shutters = new[]
+                {
+                    Satin("Shutters White", 0.86f, 0.85f, 0.81f, 0.3f), Satin("Shutters Brown", 0.33f, 0.23f, 0.16f, 0.3f),
+                    Satin("Shutters Green", 0.2f, 0.34f, 0.28f, 0.3f), Satin("Shutters Blue", 0.3f, 0.42f, 0.52f, 0.3f),
+                },
                 Awnings = Textured(Matte("Awnings", 1, 1, 1), TextureBuilder.Cloths()),
-                Roof = Relief(Matte("Roof", 1.25f, 1.32f, 1.38f), "plastered_wall_03", 4, 1),
+                Roofs = new[]
+                {
+                    Relief(Matte("Roof Concrete", 1.25f, 1.32f, 1.38f), "plastered_wall_03", 4, 1), Relief(Matte("Roof Light", 1.6f, 1.72f, 1.82f), "plastered_wall_03", 5, 1),
+                },
                 Equipment = Satin("Roof Equipment", 0.8f, 0.8f, 0.78f, 0.4f),
             };
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -144,6 +157,8 @@ namespace Traffic.EditorTools
             material.SetFloat("_Smoothness", smoothness);
             return material;
         }
+
+        static Material Plastered(string name, float r, float g, float b) => Relief(Matte(name, r, g, b), "plastered_wall", 3, 0.7f);
 
         /// <summary>Colour and relief of a Poly Haven texture; size: metres covered by the image.</summary>
         static Material Relief(Material material, string texture, float size, float strength)

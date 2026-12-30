@@ -37,7 +37,7 @@ RenderSettings:
   m_ReflectionBounces: 1
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
-  m_Sun: {fileID: 536065676}
+  m_Sun: {fileID: 1715389390}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &536065675
+--- !u!1 &279369816
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,381 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 536065677}
-  - component: {fileID: 536065676}
+  - component: {fileID: 279369820}
+  - component: {fileID: 279369819}
+  - component: {fileID: 279369817}
+  - component: {fileID: 279369818}
+  m_Layer: 0
+  m_Name: Main Camera
+  m_TagString: MainCamera
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &279369817
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 279369816}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90382f371d350c945a5c22fe81fd9e2c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Traffic::Traffic.CityCamera
+  target: {x: 0, y: 0, z: 0}
+  distance: 1500
+  yaw: 0
+  pitch: 50
+--- !u!114 &279369818
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 279369816}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
+  m_RenderShadows: 1
+  m_RequiresDepthTextureOption: 2
+  m_RequiresOpaqueTextureOption: 2
+  m_CameraType: 0
+  m_Cameras: []
+  m_RendererIndex: -1
+  m_VolumeLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_VolumeTrigger: {fileID: 0}
+  m_VolumeFrameworkUpdateModeOption: 2
+  m_RenderPostProcessing: 1
+  m_Antialiasing: 0
+  m_AntialiasingQuality: 2
+  m_StopNaN: 0
+  m_Dithering: 0
+  m_ClearDepth: 1
+  m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
+  m_RequiresDepthTexture: 0
+  m_RequiresColorTexture: 0
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
+--- !u!20 &279369819
+Camera:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 279369816}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_projectionMatrixMode: 1
+  m_GateFitMode: 2
+  m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
+  m_SensorSize: {x: 36, y: 24}
+  m_LensShift: {x: 0, y: 0}
+  m_NormalizedViewPortRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+  near clip plane: 1
+  far clip plane: 8000
+  field of view: 50
+  orthographic: 0
+  orthographic size: 5
+  m_Depth: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingPath: -1
+  m_TargetTexture: {fileID: 0}
+  m_TargetDisplay: 0
+  m_TargetEye: 3
+  m_HDR: 1
+  m_AllowMSAA: 1
+  m_AllowDynamicResolution: 0
+  m_ForceIntoRT: 0
+  m_OcclusionCulling: 1
+  m_StereoConvergence: 10
+  m_StereoSeparation: 0.022
+--- !u!4 &279369820
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 279369816}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &755338228
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 755338230}
+  - component: {fileID: 755338229}
+  m_Layer: 0
+  m_Name: Effects
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &755338229
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 755338228}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 0
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: 5e3daa7b9bac3ac4caea59601396399f, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
+--- !u!4 &755338230
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 755338228}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1331828246
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1331828251}
+  - component: {fileID: 1331828250}
+  - component: {fileID: 1331828249}
+  - component: {fileID: 1331828248}
+  - component: {fileID: 1331828247}
+  m_Layer: 0
+  m_Name: Traffic
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1331828247
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1331828246}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88e43fcda2e888847b7c1151745b239b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Traffic::Traffic.DayNight
+  sun: {fileID: 1715389390}
+--- !u!114 &1331828248
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1331828246}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd5bfa1ef81584b4ab4461af3c259444, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Traffic::Traffic.TrafficControls
+--- !u!114 &1331828249
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1331828246}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79f379e584b82dc44928135ca2dcc3f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Traffic::Traffic.StatusPanel
+--- !u!114 &1331828250
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1331828246}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8575d27e237dab40b428e97222b0472, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Traffic::Traffic.TrafficScene
+  serverAddress: localhost:8001
+  cube: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  sphere: {fileID: 10200, guid: 0000000000000000e000000000000000, type: 0}
+  materials:
+    Ground: {fileID: 2100000, guid: 4e6cd803438c63647940f95852c9cee2, type: 2}
+    Road: {fileID: 2100000, guid: 68d40532e0a7a554bad9fe71ec17fbaa, type: 2}
+    Junction: {fileID: 2100000, guid: 6ecb7628ef5b54146b67cfc8bbe2b8ef, type: 2}
+    Building: {fileID: 2100000, guid: 88ba9aeadb961324792e0d40af53a5ac, type: 2}
+    Car: {fileID: 2100000, guid: f602900e12c08724e94697e4cf503d05, type: 2}
+    Van: {fileID: 2100000, guid: 8b81b8517a040ff4c9ceb6fdcbd109c2, type: 2}
+    Motorcycle: {fileID: 2100000, guid: 7cc640197557b0140b9a2b21fbd93a11, type: 2}
+    Truck: {fileID: 2100000, guid: b267ed06b2fd2fb40bd9c8f3059a36e5, type: 2}
+    Red: {fileID: 2100000, guid: 2b1ffc27a4fe3d845a6169fde9807266, type: 2}
+    Yellow: {fileID: 2100000, guid: 5e4eb9938c72bfb4fb88d6bbc3ddef64, type: 2}
+    Green: {fileID: 2100000, guid: d6bacfbe506f5784dac52fa19d1e985c, type: 2}
+    Sensor: {fileID: 2100000, guid: c8e5111eac8b9ac41b74a813aeec065b, type: 2}
+    FailedSensor: {fileID: 2100000, guid: efb14271925cc04429899aa3c0cf00b0, type: 2}
+    Highlight: {fileID: 2100000, guid: dfc433709a587be40bac3e9a6b8cc3bb, type: 2}
+    CarPaints:
+    - {fileID: 2100000, guid: 09db574b9d4aff7439df21221044ba7e, type: 2}
+    - {fileID: 2100000, guid: f540d4f0816e23e4ea52f05ee8355d7f, type: 2}
+    - {fileID: 2100000, guid: 8a24ff0778e9ecc4cac50d18766519f5, type: 2}
+    - {fileID: 2100000, guid: ae221dde6bc8dca4cbc8fb9789bfb09f, type: 2}
+    - {fileID: 2100000, guid: 3704f5189f0b9e7498e8eea4017dda6b, type: 2}
+    - {fileID: 2100000, guid: 1c5b08e28e7903f4482c91b944bc2fe7, type: 2}
+    VehicleDetails: {fileID: 2100000, guid: bd9f11f4f8932ba40bfa4f53e81f9bd2, type: 2}
+    VehicleLampsDay: {fileID: 2100000, guid: fde0c7794cb48ee47b124752d4210318, type: 2}
+    VehicleLampsNight: {fileID: 2100000, guid: 1a50846d82f444e419f8ae11e4b3b3aa, type: 2}
+    HeadlightBeam: {fileID: 2100000, guid: 92d46d524355f0441827bc035b55cfa5, type: 2}
+    Pavement: {fileID: 2100000, guid: cefb43e3c3f6d6f4f8ce99db72308620, type: 2}
+    Kerb: {fileID: 2100000, guid: 116bffe3692bd9e4ea61ad60026faf6c, type: 2}
+    Paint: {fileID: 2100000, guid: 6f9385efd40b3e5448ea9b8d258a3531, type: 2}
+    Metal: {fileID: 2100000, guid: 43f5930fb357f2148a999fea7d30c423, type: 2}
+    LightBox: {fileID: 2100000, guid: f7f8a6abb4581b5479b452fa8636f0bc, type: 2}
+    LampOff: {fileID: 2100000, guid: e76021cb961c14647a984ce281da68a5, type: 2}
+    LampOn: {fileID: 2100000, guid: da2ae449c56c4a140acceed095050b9c, type: 2}
+    Trunk: {fileID: 2100000, guid: e1620d226a7b6a04c90a833c6a5abfa6, type: 2}
+    Leaves: {fileID: 2100000, guid: 56c8abb94ee63c14cb4915dcb69a5b14, type: 2}
+    Plasters:
+    - {fileID: 2100000, guid: 10b63513ca1d23f4c8fb94067def447a, type: 2}
+    - {fileID: 2100000, guid: 058ff6bd1a023b34ca5f45b70ade8507, type: 2}
+    - {fileID: 2100000, guid: 22c1a414e434bff4880822cf13962edb, type: 2}
+    - {fileID: 2100000, guid: 65dcc0e2afe6080499d80b94e607b3f6, type: 2}
+    - {fileID: 2100000, guid: 00d51f03c67135d44917ac90b753e78b, type: 2}
+    Accents:
+    - {fileID: 2100000, guid: 58e82dec7e504044da955ea26bbc1156, type: 2}
+    - {fileID: 2100000, guid: 8fb23768211339a4d84905a65724beb0, type: 2}
+    - {fileID: 2100000, guid: b6ed8ea5fe132ee4e808874c49cb8d9a, type: 2}
+    - {fileID: 2100000, guid: 13ff5baa9a3c864498d9a0238cfcfa01, type: 2}
+    Shutters:
+    - {fileID: 2100000, guid: 015c813fab2fca4439a11e4b513a369c, type: 2}
+    - {fileID: 2100000, guid: 6e3295809dad6e64798a32ff619b46f7, type: 2}
+    - {fileID: 2100000, guid: ca8dec6d8d9c9c742b23543c61b49bdd, type: 2}
+    - {fileID: 2100000, guid: e1b3d844e4f1e45488d3aa6c1bf671ed, type: 2}
+    Roofs:
+    - {fileID: 2100000, guid: 8a45b55ce5878ee4bb044f81112e49ce, type: 2}
+    - {fileID: 2100000, guid: 2703ab583b74dce4fbbf24203ad99f0a, type: 2}
+    FacadeStone: {fileID: 2100000, guid: 64e0aa8759d318d42b39b9a2634e5ede, type: 2}
+    WindowFrame: {fileID: 2100000, guid: b6c56d5c9c3d1ad42aa637ff7430d720, type: 2}
+    WindowGlass: {fileID: 2100000, guid: aa10187350b95be43ac9279c708bd607, type: 2}
+    WindowLit: {fileID: 2100000, guid: bf1124164ecda514abf076f908dac53f, type: 2}
+    ShopGlassDay: {fileID: 2100000, guid: c71791b72e08c2148acc1366c7c7b8ad, type: 2}
+    ShopGlassNight: {fileID: 2100000, guid: 48faa13a0f5882b42a454443bd2f2c4c, type: 2}
+    SignsDay: {fileID: 2100000, guid: 82ff46704c9babc4cb1363b97caf8102, type: 2}
+    SignsNight: {fileID: 2100000, guid: 3a32a372ade08494fbdac788ce5d9ee2, type: 2}
+    Awnings: {fileID: 2100000, guid: 65baf58a220382f4480c4f523085e451, type: 2}
+    Equipment: {fileID: 2100000, guid: 675706a13061ee44199d01ecbd1bc704, type: 2}
+  models:
+    Cars:
+    - {fileID: 4300000, guid: 75b1499f88304eb49bb34fe865599562, type: 2}
+    - {fileID: 4300000, guid: b6c9296e246f2e8469e4cdcfa58fe934, type: 2}
+    - {fileID: 4300000, guid: b2667b47a50edf5458fc956bb9a541f6, type: 2}
+    - {fileID: 4300000, guid: e0bd0058c0b34f94dbe17ae31797ae0a, type: 2}
+    - {fileID: 4300000, guid: 6f721a7c12a07e94ab3a9445fa751adf, type: 2}
+    Van: {fileID: 4300000, guid: 0f307078b16c45a479621bd60ee344b4, type: 2}
+    Truck: {fileID: 4300000, guid: 854276c05d3b41c42af8b8a563411066, type: 2}
+    Motorcycle: {fileID: 4300000, guid: b2d703c3f41579e4eb3f21a1449df35f, type: 2}
+    RealCars:
+    - Shape: {fileID: 4300000, guid: bf05143a114fcbd418ea18bc10080622, type: 2}
+      Paints:
+      - {fileID: 2100000, guid: 6acfa4ac9ade697478e1715c2aea6970, type: 2}
+      - {fileID: 2100000, guid: b27e30b9915259645a014a2907a49d59, type: 2}
+      - {fileID: 2100000, guid: 4166bf63b8ffba04ca7fd55230ec9899, type: 2}
+      - {fileID: 2100000, guid: 7dd6a75a0d7fa624695aca3d05b92d3f, type: 2}
+      - {fileID: 2100000, guid: 0c68e08ecfa56a54582d4c9f64092db8, type: 2}
+      - {fileID: 2100000, guid: 42015f56ed07d07478bac72fe5fb3b40, type: 2}
+      Crashed: {fileID: 2100000, guid: a1112c2aafb0631498751eeb1cda8a33, type: 2}
+      Body: {fileID: 2100000, guid: e7e8343132d8f7f4f9182ead6e984fed, type: 2}
+      Interior: {fileID: 2100000, guid: c10730410ee8c0740aac4fe12db3108b, type: 2}
+      Glass: {fileID: 2100000, guid: 8f3558d73a625f848b992fa8f6125ab8, type: 2}
+  dayNight: {fileID: 1331828247}
+  cityCamera: {fileID: 279369817}
+--- !u!4 &1331828251
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1331828246}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1715389389
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1715389391}
+  - component: {fileID: 1715389390}
   m_Layer: 0
   m_Name: Sun
   m_TagString: Untagged
@@ -136,13 +509,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!108 &536065676
+--- !u!108 &1715389390
 Light:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 536065675}
+  m_GameObject: {fileID: 1715389389}
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
@@ -201,361 +574,15 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
---- !u!4 &536065677
+--- !u!4 &1715389391
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 536065675}
+  m_GameObject: {fileID: 1715389389}
   serializedVersion: 2
   m_LocalRotation: {x: 0.40305823, y: -0.27253202, z: 0.12708378, w: 0.8643611}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1505769860
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1505769862}
-  - component: {fileID: 1505769861}
-  m_Layer: 0
-  m_Name: Effects
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1505769861
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1505769860}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
-  m_IsGlobal: 1
-  priority: 0
-  blendDistance: 0
-  weight: 1
-  sharedProfile: {fileID: 11400000, guid: 5e3daa7b9bac3ac4caea59601396399f, type: 2}
-  m_SceneObjectReference:
-    m_OverrideState: 0
-    m_Value: {fileID: 0}
---- !u!4 &1505769862
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1505769860}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1576946200
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1576946204}
-  - component: {fileID: 1576946203}
-  - component: {fileID: 1576946201}
-  - component: {fileID: 1576946202}
-  m_Layer: 0
-  m_Name: Main Camera
-  m_TagString: MainCamera
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1576946201
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1576946200}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 90382f371d350c945a5c22fe81fd9e2c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Traffic::Traffic.CityCamera
-  target: {x: 0, y: 0, z: 0}
-  distance: 1500
-  yaw: 0
-  pitch: 50
---- !u!114 &1576946202
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1576946200}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
-  m_RenderShadows: 1
-  m_RequiresDepthTextureOption: 2
-  m_RequiresOpaqueTextureOption: 2
-  m_CameraType: 0
-  m_Cameras: []
-  m_RendererIndex: -1
-  m_VolumeLayerMask:
-    serializedVersion: 2
-    m_Bits: 1
-  m_VolumeTrigger: {fileID: 0}
-  m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 1
-  m_Antialiasing: 0
-  m_AntialiasingQuality: 2
-  m_StopNaN: 0
-  m_Dithering: 0
-  m_ClearDepth: 1
-  m_AllowXRRendering: 1
-  m_AllowHDROutput: 1
-  m_UseScreenCoordOverride: 0
-  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
-  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
-  m_RequiresDepthTexture: 0
-  m_RequiresColorTexture: 0
-  m_TaaSettings:
-    m_Quality: 3
-    m_FrameInfluence: 0.1
-    m_JitterScale: 1
-    m_MipBias: 0
-    m_VarianceClampScale: 0.9
-    m_ContrastAdaptiveSharpening: 0
-  m_Version: 2
---- !u!20 &1576946203
-Camera:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1576946200}
-  m_Enabled: 1
-  serializedVersion: 2
-  m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
-  m_projectionMatrixMode: 1
-  m_GateFitMode: 2
-  m_FOVAxisMode: 0
-  m_Iso: 200
-  m_ShutterSpeed: 0.005
-  m_Aperture: 16
-  m_FocusDistance: 10
-  m_FocalLength: 50
-  m_BladeCount: 5
-  m_Curvature: {x: 2, y: 11}
-  m_BarrelClipping: 0.25
-  m_Anamorphism: 0
-  m_SensorSize: {x: 36, y: 24}
-  m_LensShift: {x: 0, y: 0}
-  m_NormalizedViewPortRect:
-    serializedVersion: 2
-    x: 0
-    y: 0
-    width: 1
-    height: 1
-  near clip plane: 1
-  far clip plane: 8000
-  field of view: 50
-  orthographic: 0
-  orthographic size: 5
-  m_Depth: 0
-  m_CullingMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_RenderingPath: -1
-  m_TargetTexture: {fileID: 0}
-  m_TargetDisplay: 0
-  m_TargetEye: 3
-  m_HDR: 1
-  m_AllowMSAA: 1
-  m_AllowDynamicResolution: 0
-  m_ForceIntoRT: 0
-  m_OcclusionCulling: 1
-  m_StereoConvergence: 10
-  m_StereoSeparation: 0.022
---- !u!4 &1576946204
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1576946200}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1963306482
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1963306487}
-  - component: {fileID: 1963306486}
-  - component: {fileID: 1963306485}
-  - component: {fileID: 1963306484}
-  - component: {fileID: 1963306483}
-  m_Layer: 0
-  m_Name: Traffic
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1963306483
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1963306482}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 88e43fcda2e888847b7c1151745b239b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Traffic::Traffic.DayNight
-  sun: {fileID: 536065676}
---- !u!114 &1963306484
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1963306482}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd5bfa1ef81584b4ab4461af3c259444, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Traffic::Traffic.TrafficControls
---- !u!114 &1963306485
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1963306482}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 79f379e584b82dc44928135ca2dcc3f3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Traffic::Traffic.StatusPanel
---- !u!114 &1963306486
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1963306482}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b8575d27e237dab40b428e97222b0472, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Traffic::Traffic.TrafficScene
-  serverAddress: localhost:8001
-  cube: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
-  sphere: {fileID: 10200, guid: 0000000000000000e000000000000000, type: 0}
-  materials:
-    Ground: {fileID: 2100000, guid: 4e6cd803438c63647940f95852c9cee2, type: 2}
-    Road: {fileID: 2100000, guid: 68d40532e0a7a554bad9fe71ec17fbaa, type: 2}
-    Junction: {fileID: 2100000, guid: 6ecb7628ef5b54146b67cfc8bbe2b8ef, type: 2}
-    Building: {fileID: 2100000, guid: 88ba9aeadb961324792e0d40af53a5ac, type: 2}
-    Car: {fileID: 2100000, guid: f602900e12c08724e94697e4cf503d05, type: 2}
-    Van: {fileID: 2100000, guid: 8b81b8517a040ff4c9ceb6fdcbd109c2, type: 2}
-    Motorcycle: {fileID: 2100000, guid: 7cc640197557b0140b9a2b21fbd93a11, type: 2}
-    Truck: {fileID: 2100000, guid: b267ed06b2fd2fb40bd9c8f3059a36e5, type: 2}
-    Red: {fileID: 2100000, guid: 2b1ffc27a4fe3d845a6169fde9807266, type: 2}
-    Yellow: {fileID: 2100000, guid: 5e4eb9938c72bfb4fb88d6bbc3ddef64, type: 2}
-    Green: {fileID: 2100000, guid: d6bacfbe506f5784dac52fa19d1e985c, type: 2}
-    Sensor: {fileID: 2100000, guid: c8e5111eac8b9ac41b74a813aeec065b, type: 2}
-    FailedSensor: {fileID: 2100000, guid: efb14271925cc04429899aa3c0cf00b0, type: 2}
-    Highlight: {fileID: 2100000, guid: dfc433709a587be40bac3e9a6b8cc3bb, type: 2}
-    CarPaints:
-    - {fileID: 2100000, guid: 09db574b9d4aff7439df21221044ba7e, type: 2}
-    - {fileID: 2100000, guid: f540d4f0816e23e4ea52f05ee8355d7f, type: 2}
-    - {fileID: 2100000, guid: 8a24ff0778e9ecc4cac50d18766519f5, type: 2}
-    - {fileID: 2100000, guid: ae221dde6bc8dca4cbc8fb9789bfb09f, type: 2}
-    - {fileID: 2100000, guid: 3704f5189f0b9e7498e8eea4017dda6b, type: 2}
-    - {fileID: 2100000, guid: 1c5b08e28e7903f4482c91b944bc2fe7, type: 2}
-    VehicleDetails: {fileID: 2100000, guid: bd9f11f4f8932ba40bfa4f53e81f9bd2, type: 2}
-    VehicleLampsDay: {fileID: 2100000, guid: fde0c7794cb48ee47b124752d4210318, type: 2}
-    VehicleLampsNight: {fileID: 2100000, guid: 1a50846d82f444e419f8ae11e4b3b3aa, type: 2}
-    HeadlightBeam: {fileID: 2100000, guid: 92d46d524355f0441827bc035b55cfa5, type: 2}
-    Pavement: {fileID: 2100000, guid: cefb43e3c3f6d6f4f8ce99db72308620, type: 2}
-    Kerb: {fileID: 2100000, guid: 116bffe3692bd9e4ea61ad60026faf6c, type: 2}
-    Paint: {fileID: 2100000, guid: 6f9385efd40b3e5448ea9b8d258a3531, type: 2}
-    Metal: {fileID: 2100000, guid: 43f5930fb357f2148a999fea7d30c423, type: 2}
-    LightBox: {fileID: 2100000, guid: f7f8a6abb4581b5479b452fa8636f0bc, type: 2}
-    LampOff: {fileID: 2100000, guid: e76021cb961c14647a984ce281da68a5, type: 2}
-    LampOn: {fileID: 2100000, guid: da2ae449c56c4a140acceed095050b9c, type: 2}
-    Trunk: {fileID: 2100000, guid: e1620d226a7b6a04c90a833c6a5abfa6, type: 2}
-    Leaves: {fileID: 2100000, guid: 56c8abb94ee63c14cb4915dcb69a5b14, type: 2}
-    FacadeDay: {fileID: 2100000, guid: fe4c0e66eeb88024bae36077802e6f1b, type: 2}
-    FacadeNight: {fileID: 2100000, guid: 5b1f85807a9ca4a41821723053b198f0, type: 2}
-  models:
-    Cars:
-    - {fileID: 4300000, guid: 75b1499f88304eb49bb34fe865599562, type: 2}
-    - {fileID: 4300000, guid: b6c9296e246f2e8469e4cdcfa58fe934, type: 2}
-    - {fileID: 4300000, guid: b2667b47a50edf5458fc956bb9a541f6, type: 2}
-    - {fileID: 4300000, guid: e0bd0058c0b34f94dbe17ae31797ae0a, type: 2}
-    - {fileID: 4300000, guid: 6f721a7c12a07e94ab3a9445fa751adf, type: 2}
-    Van: {fileID: 4300000, guid: 0f307078b16c45a479621bd60ee344b4, type: 2}
-    Truck: {fileID: 4300000, guid: 854276c05d3b41c42af8b8a563411066, type: 2}
-    Motorcycle: {fileID: 4300000, guid: b2d703c3f41579e4eb3f21a1449df35f, type: 2}
-    RealCars:
-    - Shape: {fileID: 4300000, guid: bf05143a114fcbd418ea18bc10080622, type: 2}
-      Paints:
-      - {fileID: 2100000, guid: 6acfa4ac9ade697478e1715c2aea6970, type: 2}
-      - {fileID: 2100000, guid: b27e30b9915259645a014a2907a49d59, type: 2}
-      - {fileID: 2100000, guid: 4166bf63b8ffba04ca7fd55230ec9899, type: 2}
-      - {fileID: 2100000, guid: 7dd6a75a0d7fa624695aca3d05b92d3f, type: 2}
-      - {fileID: 2100000, guid: 0c68e08ecfa56a54582d4c9f64092db8, type: 2}
-      - {fileID: 2100000, guid: 42015f56ed07d07478bac72fe5fb3b40, type: 2}
-      Crashed: {fileID: 2100000, guid: a1112c2aafb0631498751eeb1cda8a33, type: 2}
-      Body: {fileID: 2100000, guid: e7e8343132d8f7f4f9182ead6e984fed, type: 2}
-      Interior: {fileID: 2100000, guid: c10730410ee8c0740aac4fe12db3108b, type: 2}
-      Glass: {fileID: 2100000, guid: 8f3558d73a625f848b992fa8f6125ab8, type: 2}
-  dayNight: {fileID: 1963306483}
-  cityCamera: {fileID: 1576946201}
---- !u!4 &1963306487
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1963306482}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -566,7 +593,7 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 536065677}
-  - {fileID: 1505769862}
-  - {fileID: 1576946204}
-  - {fileID: 1963306487}
+  - {fileID: 1715389391}
+  - {fileID: 755338230}
+  - {fileID: 279369820}
+  - {fileID: 1331828251}
