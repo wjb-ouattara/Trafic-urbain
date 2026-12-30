@@ -120,9 +120,9 @@ def test_a_screen_that_no_longer_reads_is_disconnected(controller):
 
 def test_status_for_the_demo_launcher(controller, small_city, monkeypatch):
     assert controller.status() == {"scenario_id": None, "t": 0.0, "clients": 0, "kafka": "off"}
-    controller.engine.stream = SimpleNamespace(reachable=True, lost=0)
+    controller.engine.stream = SimpleNamespace(reachable=True)
     assert controller.status()["kafka"] == "ok"
-    controller.engine.stream.lost = 3
+    controller.engine.stream.reachable = False
     assert controller.status()["kafka"] == "unreachable"
     controller.engine.stream = None
 

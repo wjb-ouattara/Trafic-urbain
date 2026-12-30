@@ -127,7 +127,7 @@ class SimulationEngine:
             self.events_file = open(self.run_dir / "events.jsonl", "w", encoding="utf-8")
             self.log_event("started", seed=self.seed, **self.run_info, fingerprint=self.fingerprint)
             if self.stream:
-                self.stream.start_run(self.run_dir.name, self.seed, self.run_info)
+                self.stream.start_run(self.run_dir, self.seed, self.run_info)
 
     def stop(self):
         if self.running:
@@ -222,6 +222,7 @@ class SimulationEngine:
             if self.run_dir:
                 self.observations_file.write(json.dumps(observation) + "\n")
                 if self.stream:
+                    self.observations_file.flush()      # what Kafka misses is read again there, even after a crash
                     self.stream.send_observation(observation)
 
     # ---------- actions ----------

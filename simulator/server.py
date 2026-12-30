@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from .commands import FIELDS, boolean, parse_command
-from .engine import STEP_LENGTH
+from .engine import RUNS_DIR, STEP_LENGTH
 from .junction import SAMPLE_FIELDS
 from .reference import Reference
 from .scenario import Scenario, ScenarioError, ScenarioRunner, find_scenario, list_scenarios, load_scenario
@@ -33,7 +33,7 @@ class SimulationController:
         path = os.environ.get("SCENARIO")
         scenario = load_scenario(path) if path else Scenario(seed=int(os.environ.get("SEED", 42)))
         broker = os.environ.get("KAFKA")
-        self.runner = ScenarioRunner(scenario, stream=ObservationStream(broker) if broker else None)
+        self.runner = ScenarioRunner(scenario, stream=ObservationStream(broker, RUNS_DIR) if broker else None)
         self.engine = self.runner.engine
         self.city_map = self.engine.city_map()
         self.clients, self.commands = set(), asyncio.Queue()
@@ -70,7 +70,7 @@ class SimulationController:
         """What the demo launcher needs to know: which simulation runs, and whether Kafka receives it."""
         stream = self.engine.stream
         return {"scenario_id": self.runner.scenario.id, "t": self.engine.time, "clients": len(self.clients),
-                "kafka": "off" if not stream else "ok" if stream.reachable and not stream.lost else "unreachable"}
+                "kafka": "off" if not stream else "ok" if stream.reachable else "unreachable"}
 
     async def run(self):
         backlog, previous, force_frame = 0.0, time.perf_counter(), True    # backlog: simulated seconds still to run

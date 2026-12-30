@@ -48,6 +48,9 @@
 - **Le modèle triche-t-il ?** Non. Il ne voit que les mesures déjà arrivées, jamais l'état réel de la ville. Il est jugé sur des journées
   qu'il n'a jamais vues.
 - **Pourquoi Kafka ?** Le simulateur n'attend jamais la base. Si la prédiction s'arrête, elle reprend où elle en était, sans perte.
+- **Et si Kafka lui-même tombe en panne ?** Le simulateur écrit toujours les mesures dans un fichier et garde en mémoire celles que Kafka
+  n'a pas confirmées. Au retour de Kafka, elles partent dans l'ordre. Dans une vraie ville, on ajouterait plusieurs serveurs Kafka
+  avec des copies, et une réserve près des capteurs.
 - **Pourquoi Airflow et pas un simple script ?** Pour voir chaque étape, réessayer seulement celle qui échoue et garder l'historique.
 - **Est-ce reproductible ?** Oui : même graine, même scénario et même version de SUMO donnent exactement les mêmes données.
 
@@ -59,7 +62,7 @@
 | La vue 3D s'est fermée | Relancer `start_demo.bat` : il ne rouvre que ce qui manque, la simulation continue. |
 | Grafana ne montre rien | Les premières prévisions arrivent après 30 minutes simulées, soit 3 minutes. Vérifier que **Simulation** est sur « La plus récente ». |
 | « ATTENTION : un ancien simulateur… » | Fermer la fenêtre du simulateur, puis relancer. |
-| Kafka s'arrête | Rien à faire : la simulation continue, et les mesures arrivent dès qu'il revient. |
+| Kafka s'arrête | Rien à faire : la simulation continue, les mesures attendent et partent dans l'ordre dès qu'il revient. Si le simulateur s'arrête avant, elles partent à son prochain démarrage. |
 | « ATTENTION : le simulateur tourne déjà, mais sans Kafka » | `stop_demo.bat`, puis `start_demo.bat`. |
 | Docker ne démarre pas | Continuer : la ville et l'accident marchent sans lui. Montrer la vidéo pour les prévisions. |
 | Tout est bloqué | `stop_demo.bat`, puis `start_demo.bat` : 2 minutes. Montrer la vidéo pendant ce temps. |

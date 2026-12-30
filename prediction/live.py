@@ -74,6 +74,8 @@ class LivePredictions:
                 if message["type"] == "run":
                     cursor.execute(INSERT_RUN, (message["run"], message["scenario"], message["seed"],
                                                 message["start_time"]))
+                    if self.live is None:
+                        self.run = None            # it may have been ignored until now: look at it again
                 elif self.follow(cursor, message["run"]):
                     observations.append((message["run"], message["sensor"], message["measured_at"],
                                          message["arrived_at"], message["vehicles"], message["speed_kmh"],

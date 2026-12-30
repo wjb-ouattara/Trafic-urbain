@@ -3,6 +3,9 @@
 Each run writes three files in `data/runs/<date>-seed<N>/`, with one JSON object per line. `tests/test_data_format.py`
 reads the tables below and checks real files against them: update this page together with the code.
 
+With `KAFKA`, the folder also holds an empty `kafka_pending` file as long as Kafka has not confirmed everything: the next
+start of the server sends this run again.
+
 Times are in simulated seconds since the start of the run. The clock time is `start_time` (first line of
 `events.jsonl`) plus this value. Roads and sensors are identified by the SUMO road id: a sensor covers all the lanes of
 its road.

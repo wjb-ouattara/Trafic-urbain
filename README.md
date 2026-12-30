@@ -133,7 +133,8 @@ in a scenario), between 06:00 and 20:45: with the other scenarios it is much les
 simulator ─► Kafka (traffic.observations) ─► prediction.live ─► MySQL (runs, observations, predictions, roads) ─► Grafana
 ```
 
-The simulation never waits for Kafka and works without it. `prediction.live` can be stopped at any time: it continues
+The simulation never waits for Kafka and works without it. While Kafka is away, the measurements wait in memory and leave in
+order when it is back; if the simulator stops or crashes before, its next start sends the missing runs again. `prediction.live` can be stopped at any time: it continues
 where it was, without losing or doubling a measurement. The tables are described in `database/schema.sql`; MySQL is on
 port 3307, user `traffic`, database `traffic`.
 
