@@ -241,4 +241,7 @@ by [Dan](https://sketchfab.com/solidmodelsproject), licensed under [CC-BY-4.0](h
 number plates removed, smaller textures, lighter versions for distant cars.
 Other vehicle models: [Kenney Car Kit](https://www.kenney.nl/assets/car-kit) (CC0).
 Sky photo: [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) by Poly Haven (CC0).
+Walls and roof of the detailed corner building: [Plastered Wall](https://polyhaven.com/a/plastered_wall),
+[Plastered Wall 03](https://polyhaven.com/a/plastered_wall_03) and [Preconcrete Wall 001 Long](https://polyhaven.com/a/preconcrete_wall_001_long)
+by Poly Haven (CC0). Its footprint and height come from the map; its balconies, shops and signs are invented decoration.
 Map data © OpenStreetMap contributors (ODbL). Simulation: Eclipse SUMO.

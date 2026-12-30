@@ -19,6 +19,17 @@ namespace Traffic
         [Header("Detailed junction")]
         public Material Pavement, Kerb, Paint, Metal, LightBox, LampOff, LampOn, Trunk, Leaves, FacadeDay, FacadeNight;
 
+        [Header("Detailed buildings")]
+        public Material Plaster, PlasterAccent, FacadeStone, WindowFrame, WindowGlass, WindowLit, ShopGlassDay, ShopGlassNight, SignsDay, SignsNight,
+            Shutters, Awnings, Roof, Equipment;
+
+        /// <summary>In the order of the parts of DetailedBuilding.</summary>
+        public Material[] BuildingParts(bool night) => new[]
+        {
+            Plaster, PlasterAccent, FacadeStone, WindowFrame, WindowGlass, night ? WindowLit : WindowGlass, night ? ShopGlassNight : ShopGlassDay,
+            night ? SignsNight : SignsDay, Shutters, Awnings, Roof, Equipment,
+        };
+
         /// <summary>Cars have various colours, never red: red means accident. A given car always keeps its colour.</summary>
         public Material PaintOf(string type, int number) =>
             type == "car" && CarPaints.Length > 0 ? CarPaints[number % CarPaints.Length] : ForVehicle(type);

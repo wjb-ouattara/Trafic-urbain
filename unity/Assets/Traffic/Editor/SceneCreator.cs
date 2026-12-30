@@ -101,6 +101,21 @@ namespace Traffic.EditorTools
                 Leaves = Matte("Leaves", 0.2f, 0.42f, 0.18f),
                 FacadeDay = Textured(Matte("Facade Day", 1, 1, 1), TextureBuilder.Facade()),
                 FacadeNight = Lit(Textured(Matte("Facade Night", 1, 1, 1), TextureBuilder.Facade()), TextureBuilder.FacadeLights()),
+
+                Plaster = Relief(Matte("Plaster", 1.45f, 1.45f, 1.42f), "plastered_wall", 3, 0.7f),
+                PlasterAccent = Relief(Matte("Plaster Accent", 1.12f, 0.98f, 0.8f), "plastered_wall", 3, 0.7f),
+                FacadeStone = Relief(Matte("Facade Stone", 0.95f, 1.06f, 1.2f), "preconcrete_wall_001_long", 3.5f, 1),
+                WindowFrame = Satin("Window Frame", 0.09f, 0.1f, 0.115f, 0.55f),
+                WindowGlass = Glass(Textured(Matte("Window Glass", 0.6f, 0.68f, 0.76f), TextureBuilder.Rooms())),
+                WindowLit = Lit(Glass(Textured(Matte("Window Lit", 0.6f, 0.6f, 0.6f), TextureBuilder.Rooms())), TextureBuilder.Rooms(), new Color(2.6f, 1.75f, 0.95f)),
+                ShopGlassDay = Lit(Glass(Textured(Matte("Shop Glass Day", 0.9f, 0.9f, 0.9f), TextureBuilder.Shops())), TextureBuilder.Shops(), new Color(0.25f, 0.23f, 0.2f)),
+                ShopGlassNight = Lit(Glass(Textured(Matte("Shop Glass Night", 0.9f, 0.9f, 0.9f), TextureBuilder.Shops())), TextureBuilder.Shops(), new Color(2.3f, 1.9f, 1.4f)),
+                SignsDay = Textured(Satin("Signs Day", 1, 1, 1, 0.35f), Signs()),
+                SignsNight = Lit(Textured(Satin("Signs Night", 1, 1, 1, 0.35f), Signs()), Signs(), new Color(1.3f, 1.3f, 1.3f)),
+                Shutters = Satin("Shutters", 0.86f, 0.85f, 0.81f, 0.3f),
+                Awnings = Textured(Matte("Awnings", 1, 1, 1), TextureBuilder.Cloths()),
+                Roof = Relief(Matte("Roof", 1.25f, 1.32f, 1.38f), "plastered_wall_03", 4, 1),
+                Equipment = Satin("Roof Equipment", 0.8f, 0.8f, 0.78f, 0.4f),
             };
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -123,6 +138,49 @@ namespace Traffic.EditorTools
             return material;
         }
 
+        static Material Satin(string name, float r, float g, float b, float smoothness)
+        {
+            Material material = Matte(name, r, g, b);
+            material.SetFloat("_Smoothness", smoothness);
+            return material;
+        }
+
+        /// <summary>Colour and relief of a Poly Haven texture; size: metres covered by the image.</summary>
+        static Material Relief(Material material, string texture, float size, float strength)
+        {
+            string path = $"{Root}/Textures/PolyHaven/{texture}";
+            material.SetTexture("_BaseMap", Photo(path + "_diff_1k.jpg", TextureImporterType.Default));
+            material.SetTexture("_BumpMap", Photo(path + "_nor_gl_1k.jpg", TextureImporterType.NormalMap));
+            material.SetTextureScale("_BaseMap", Vector2.one / size);       // the relief follows the same scale
+            material.SetFloat("_BumpScale", strength);
+            material.EnableKeyword("_NORMALMAP");
+            return material;
+        }
+
+        static Texture2D Photo(string path, TextureImporterType type)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.textureType != type || importer.anisoLevel != 8)
+            {
+                importer.textureType = type;
+                importer.anisoLevel = 8;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static Texture2D Signs() => Photo(Root + "/Textures/Shop Signs.png", TextureImporterType.Default);
+
+        /// <summary>Reflects the sky and the street more than plain paint does.</summary>
+        static Material Glass(Material material)
+        {
+            material.SetFloat("_Smoothness", 0.94f);
+            material.SetFloat("_WorkflowMode", 0);
+            material.SetColor("_SpecColor", new Color(0.32f, 0.33f, 0.35f));
+            material.EnableKeyword("_SPECULAR_SETUP");
+            return material;
+        }
+
         static Material Textured(Material material, Texture2D texture)
         {
             material.SetTexture("_BaseMap", texture);
@@ -130,12 +188,14 @@ namespace Traffic.EditorTools
         }
 
         /// <summary>The bright places of the texture shine at night.</summary>
-        static Material Lit(Material material, Texture2D lights)
+        static Material Lit(Material material, Texture2D lights) => Lit(material, lights, Color.white * 1.2f);
+
+        static Material Lit(Material material, Texture2D lights, Color strength)
         {
             material.EnableKeyword("_EMISSION");
             material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             material.SetTexture("_EmissionMap", lights);
-            material.SetColor("_EmissionColor", Color.white * 1.2f);
+            material.SetColor("_EmissionColor", strength);
             return material;
         }
 

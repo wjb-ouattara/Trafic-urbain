@@ -25,10 +25,11 @@ namespace Traffic
         // Unity shows the side from which a triangle looks clockwise
         void AddTriangle(int a, int b, int c) { triangles.Add(a); triangles.Add(b); triangles.Add(c); }
 
-        public void AddFlatPolygon(List<Vector2> outline, float height)
+        /// <summary>metric: texture coordinates in metres.</summary>
+        public void AddFlatPolygon(List<Vector2> outline, float height, bool metric = false)
         {
             int first = vertices.Count;
-            foreach (Vector2 p in outline) AddVertex(p, height, Vector3.up);
+            foreach (Vector2 p in outline) AddVertex(p, height, Vector3.up, metric ? p : default);
             List<int> corners = Triangulator.Triangulate(outline);
             for (int i = 0; i < corners.Count; i += 3)
                 AddTriangle(first + corners[i], first + corners[i + 2], first + corners[i + 1]);
@@ -115,14 +116,38 @@ namespace Traffic
             for (int i = 2; i < corners.Length; i++) AddTriangle(first, first + i - 1, first + i);
         }
 
+        /// <summary>Convex face, clockwise for the viewer, with texture coordinates in metres: the pattern goes on from wall to wall.</summary>
+        public void AddSurface(params Vector3[] corners)
+        {
+            Vector3 normal = Vector3.Cross(corners[1] - corners[0], corners[2] - corners[0]).normalized;
+            Vector3 u = Mathf.Abs(normal.y) > 0.7f ? Vector3.right : Vector3.Cross(normal, Vector3.up).normalized, v = Vector3.Cross(u, normal);
+            int first = vertices.Count;
+            foreach (Vector3 corner in corners) AddVertex(corner, normal, new Vector2(Vector3.Dot(corner, u), Vector3.Dot(corner, v)));
+            for (int i = 2; i < corners.Length; i++) AddTriangle(first, first + i - 1, first + i);
+        }
+
+        /// <summary>Like AddBox, with texture coordinates in metres.</summary>
+        public void AddMetricBox(Vector3 centre, Vector3 size, Quaternion rotation)
+        {
+            foreach (Vector3 n in new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back })
+            {
+                Vector3 u = Mathf.Abs(n.y) > 0.5f ? Vector3.forward : Vector3.up, v = Vector3.Cross(n, u);
+                Vector3 P(float a, float b) => centre + rotation * Vector3.Scale((n + u * a + v * b) / 2, size);
+                AddSurface(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1));
+            }
+        }
+
         /// <summary>Rectangle whose corners carry the corners of a texture: bottom left, top left, top right, bottom right.</summary>
-        public void AddImage(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        public void AddImage(Vector3 a, Vector3 b, Vector3 c, Vector3 d) => AddImage(a, b, c, d, new Rect(0, 0, 1, 1));
+
+        /// <summary>The same with a part of a texture only.</summary>
+        public void AddImage(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Rect image)
         {
             Vector3 normal = Vector3.Cross(b - a, c - a).normalized;
-            int first = AddVertex(a, normal, new Vector2(0, 0));
-            AddVertex(b, normal, new Vector2(0, 1));
-            AddVertex(c, normal, new Vector2(1, 1));
-            AddVertex(d, normal, new Vector2(1, 0));
+            int first = AddVertex(a, normal, image.min);
+            AddVertex(b, normal, new Vector2(image.xMin, image.yMax));
+            AddVertex(c, normal, image.max);
+            AddVertex(d, normal, new Vector2(image.xMax, image.yMin));
             AddTriangle(first, first + 1, first + 2);
             AddTriangle(first, first + 2, first + 3);
         }

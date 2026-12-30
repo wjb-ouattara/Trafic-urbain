@@ -23,6 +23,7 @@ namespace Traffic
         readonly CityMap map;
         readonly Dictionary<int, (Vector3 position, Quaternion rotation)> heads = new Dictionary<int, (Vector3, Quaternion)>();
         readonly List<Light> lamps = new List<Light>();
+        readonly List<MeshRenderer> detailed = new List<MeshRenderer>();
         MeshRenderer facades, bulbs;
         bool night;
 
@@ -56,14 +57,66 @@ namespace Traffic
         {
             MeshData walls = new MeshData(), roofs = new MeshData();
             int number = 0;
+            Building model = ClosestLargeBuilding();
+            if (model != null) AddDetailedBuilding(model);
             foreach (Building building in map.Buildings)
             {
-                if (!Includes(building) || !CityMeshes.TryGetOutline(building.Footprint, geo, out List<Vector2> outline)) continue;
+                if (building == model || !Includes(building) || !CityMeshes.TryGetOutline(building.Footprint, geo, out List<Vector2> outline)) continue;
                 roofs.AddFlatPolygon(outline, building.Height);
                 walls.AddWalls(outline, building.Height, Tile, TilesPerImage, number++);
             }
             facades = Add("Facades", walls.ToMesh("Facades"), materials.FacadeDay);
             Add("Roofs", roofs.ToMesh("Roofs"), materials.Building);
+        }
+
+        /// <summary>The corner building, shown with all its details as a model for the others.</summary>
+        Building ClosestLargeBuilding()
+        {
+            Building closest = null;
+            float shortest = 40;
+            foreach (Building building in map.Buildings)
+                foreach (double[] p in building.Footprint)
+                {
+                    float distance = (geo.ToWorld(p[0], p[1]) - Centre).magnitude;
+                    if (building.Height < 15 || distance >= shortest) continue;
+                    shortest = distance;
+                    closest = building;
+                }
+            return closest;
+        }
+
+        void AddDetailedBuilding(Building building)
+        {
+            if (!CityMeshes.TryGetOutline(building.Footprint, geo, out List<Vector2> outline)) return;
+            var streets = new RoadPicker(map, geo);
+            bool FacesStreet(Vector2 middle, Vector2 outwards) => streets.Find(middle + outwards * 9, 6, out _) != null;
+            var details = new DetailedBuilding(outline, building.Height, FacesStreet, new Vector2(Centre.x, Centre.z), outline.Count + 5);
+            MeshRenderer view = Add("Detailed building", details.Mesh, materials.Plaster);
+            view.sharedMaterials = materials.BuildingParts(night);
+            detailed.Add(view);
+            foreach (Vector3 place in details.ShopLights) AddShopLight(place);
+            // paved all around, a step above the road: the closest lane is further than this
+            const float width = 2.4f, top = 0.34f;
+            MeshData paving = new MeshData(), edge = new MeshData();
+            List<Vector2> outer = DetailedBuilding.Offset(outline, width);
+            paving.AddFlatPolygon(outer, top, metric: true);
+            edge.AddWalls(outer, top, 1, 1, 0);
+            Add("Paving", paving.ToMesh("Paving"), materials.Pavement);
+            Add("Paving edge", edge.ToMesh("Paving edge"), materials.Kerb);
+        }
+
+        void AddShopLight(Vector3 place)
+        {
+            var lamp = new GameObject("Shop light", typeof(Light)).GetComponent<Light>();
+            lamp.transform.SetParent(root, false);
+            lamp.transform.position = place;
+            lamp.type = LightType.Point;
+            lamp.range = 9;
+            lamp.intensity = 7;
+            lamp.color = new Color(1, 0.84f, 0.62f);
+            lamp.shadows = LightShadows.None;
+            lamp.enabled = night;
+            lamps.Add(lamp);
         }
 
         /// <summary>The masts stand where the server says the lights are, so the first frame is needed.</summary>
@@ -110,6 +163,7 @@ namespace Traffic
         {
             night = value;
             facades.sharedMaterial = night ? materials.FacadeNight : materials.FacadeDay;
+            foreach (MeshRenderer view in detailed) view.sharedMaterials = materials.BuildingParts(night);
             if (bulbs != null) bulbs.sharedMaterial = night ? materials.LampOn : materials.LampOff;
             foreach (Light lamp in lamps) lamp.enabled = night;
         }
