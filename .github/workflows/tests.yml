@@ -44,7 +44,7 @@ jobs:
 
   web:
     name: Web page
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
       run:
