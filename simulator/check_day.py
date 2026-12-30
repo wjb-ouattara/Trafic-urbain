@@ -2,15 +2,18 @@
 
     python -m simulator.check_day 31
 
-A day is refused if a file is incomplete, if too many measurements are missing, or if the city ended up blocked for good.
-It is then moved to data/dataset/rejected/, where the training table does not look. The number of blocked vehicles
-comes from the ground truth: it judges the simulation, and is never given to a model.
+A day is refused if a file is incomplete, if a measurement breaks a rule of prediction/data_rules.py,
+if too many measurements are missing, or if the city ended up blocked for good. It is then moved
+to data/dataset/rejected/, where the training table does not look. The number of blocked vehicles comes from the
+ground truth: it judges the simulation, and is never given to a model.
 """
 import argparse
 import json
 import sys
 
 import numpy as np
+
+from prediction.data_rules import OBSERVATIONS, broken_rules, read_observations
 
 from . import dataset, engine
 from .dataset_report import BLOCKED_VEHICLES, read_day
@@ -20,10 +23,10 @@ FILES = ("events.jsonl", "observations.jsonl", "ground_truth.jsonl")
 
 
 def city_sensors():
-    """Number of sensors in the city: one measurement per minute is expected from each of them."""
+    """Roads with a sensor: one measurement per minute is expected from each of them."""
     text = (engine.CITY_DIR / "sensors.add.xml").read_text(encoding="utf-8")
     loops = [part.split('"', 1)[0] for part in text.split(f'id="{engine.SENSOR_PREFIX}')[1:]]
-    return len({loop.rsplit("_", 1)[0] for loop in loops})
+    return {loop.rsplit("_", 1)[0] for loop in loops}
 
 
 def problems(folder, sensors):
@@ -34,16 +37,22 @@ def problems(folder, sensors):
     try:
         with open(folder / "events.jsonl", encoding="utf-8") as lines:
             events = [json.loads(line) for line in lines]
+        observations = read_observations(folder)
+        found = broken_rules(observations, OBSERVATIONS)
+        if found:                                    # the figures below would make no sense
+            return found
         counts, present, _ = read_day(folder)
     except (ValueError, KeyError) as error:          # a line cut in the middle, or an empty file
         return [f"unreadable file: {error!r}"]
     if not events or events[-1]["type"] != "stopped":
         return ["the simulation did not reach its end"]
-    found = []
+    unknown = set(observations.sensor) - sensors
+    if unknown:
+        found.append(f"{len(unknown)} sensors are not in the city, such as {min(unknown)}")
     if events[0]["fingerprint"] != engine.city_fingerprint():
         found.append("made with another city or SUMO version")
     minutes = round(events[-1]["t"] / 60)
-    received = np.count_nonzero(~np.isnan(counts)) / (minutes * sensors)
+    received = np.count_nonzero(~np.isnan(counts)) / (minutes * len(sensors))
     if received < MINIMUM_RECEIVED:
         found.append(f"only {received:.1%} of the measurements were received")
     if present > BLOCKED_VEHICLES:

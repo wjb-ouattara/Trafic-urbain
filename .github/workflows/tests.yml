@@ -87,7 +87,7 @@ jobs:
           from airflow.dag_processing.dagbag import DagBag
           bag = DagBag("/opt/airflow/dags")
           print(bag.import_errors, {name: len(dag.tasks) for name, dag in bag.dags.items()})
-          assert not bag.import_errors and len(bag.dags["improve_model"].tasks) == 7
+          assert not bag.import_errors and len(bag.dags["improve_model"].tasks) == 8
           END'
       - name: Spark gives the same summary as plain Python
         run: python -m pytest -rs tests/test_history.py | tee result.txt

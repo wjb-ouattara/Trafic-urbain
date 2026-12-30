@@ -164,7 +164,7 @@ One chain does the regular work: simulate one more day, check it, build the tabl
 it **only if it is better** than the model in use and than the simple rule "as usual, corrected by how busy today is".
 
 ```
-choose_day ─► simulate_day ─► check_day ─► build_table ─► train_model ─► compare_models ─► replace_model
+choose_day ─► simulate_day ─► check_day ─► build_table ─► check_table ─► train_model ─► compare_models ─► replace_model
 ```
 
 Add `AIRFLOW_ADMIN_PASSWORD` to `.env`, then:
@@ -178,8 +178,10 @@ Open http://localhost:8080 (user `admin`), choose `improve_model`, then **Trigge
 every night, change `SCHEDULE` in `airflow/dags/improve_model.py`. `docker compose up -d` alone does not start Airflow,
 which is heavy and useless during a live simulation. Do not run `simulator.dataset` by hand at the same time.
 
-- A failed step is tried again once, except the check. After a fix, **Clear** the failed step: the earlier ones are not redone.
-- A bad day (cut file, missing measurements, blocked city) stops the chain and goes to `data/dataset/rejected/`.
+- A failed step is tried again once, except the two checks. After a fix, **Clear** the failed step: the earlier ones are not redone.
+- A bad day (cut file, wrong values, missing measurements, blocked city) stops the chain and goes to `data/dataset/rejected/`.
+- `check_day` and `check_table` apply the rules of `prediction/data_rules.py` (Pandera): expected columns, types, possible
+  values, no duplicate. The message names the column. A limit is what is possible, not what is usual: a jam is not an error.
 - `replace_model` shown as skipped means that the model in use was kept: this is a normal result.
 - The comparison only uses days that neither model has learned from. `data/model/model_info.json` lists them.
 - A replaced model is kept in `data/model/previous/`: copy its three files to `data/model/` to go back.
@@ -192,6 +194,7 @@ python -m simulator.check_day --next                # number of the next day
 python -m simulator.dataset --days 1 --first 31 --workers 1
 python -m simulator.check_day 31
 python -m prediction.build_table
+python -m prediction.data_rules                     # checks the table
 python -m prediction.train                          # writes data/model/candidate/
 python -m prediction.release compare
 python -m prediction.release replace
@@ -338,7 +341,7 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `analysis/history.py`: the Spark summary of all the days; `analysis/check_history.py`: the same without Spark, to check it
 - `jenkins/`: tests and construction of the 3D view
 - `airflow/`: the automatic chain (`dags/improve_model.py`) and its Docker image
-- `simulator/check_day.py`: accepts or sets aside a new day
+- `simulator/check_day.py`: accepts or sets aside a new day; `prediction/data_rules.py`: what correct data looks like
 - `prediction/train.py`: the training of the notebook, without Colab; `prediction/release.py`: comparison and replacement
 - `unity/Assets/Traffic/`: 3D view (`Scripts`), scene creation menu (`Editor`) and tests (`Tests`)
 - `web/src/`: control centre in React; `cityMap.js` draws the 3D map with deck.gl (the interface is in French)

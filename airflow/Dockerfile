@@ -12,7 +12,7 @@ USER airflow
 COPY requirements.txt /tmp/requirements.txt
 RUN python -m venv /opt/traffic && /opt/traffic/bin/pip install --no-cache-dir -r /tmp/requirements.txt
 # an incomplete image is refused here rather than during a run
-RUN /opt/traffic/bin/python -c "import libsumo, sumolib, lightgbm, pandas, pyproj" && /opt/traffic/bin/duarouter --version
+RUN /opt/traffic/bin/python -c "import libsumo, sumolib, lightgbm, pandas, pandera.pandas, pyproj" && /opt/traffic/bin/duarouter --version
 COPY start.sh /start.sh
 WORKDIR /project
 CMD ["bash", "/start.sh"]

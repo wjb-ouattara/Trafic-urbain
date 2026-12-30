@@ -11,7 +11,7 @@ from prediction.build_table import ROOT
 from prediction.features import INPUTS
 from simulator import check_day, dataset, engine
 
-SENSORS, MINUTES = 3, 60
+SENSORS, MINUTES = {"s0", "s1", "s2"}, 60
 
 
 @pytest.fixture
@@ -26,8 +26,9 @@ def days(tmp_path, monkeypatch):
 def write_day(number, lost=0, vehicles=5, city="here", end="stopped"):
     folder = dataset.day_folder(number)
     folder.mkdir()
-    observations = [{"sensor": f"s{i}", "measured_at": minute * 60.0, "vehicles": 4}
-                    for minute in range(1, MINUTES + 1) for i in range(SENSORS)]
+    observations = [{"sensor": sensor, "measured_at": minute * 60.0, "arrived_at": minute * 60 + 2.5,
+                     "vehicles": 4, "speed_kmh": 30.0, "occupancy_pct": 5.0}
+                    for minute in range(1, MINUTES + 1) for sensor in sorted(SENSORS)]
     files = {"observations": observations[lost:],
              "ground_truth": [{"period_end": MINUTES * 60, "mean_vehicles": vehicles}],
              "events": [{"t": 0, "type": "started", "fingerprint": {"city": city, "sumo": "1"}},
@@ -73,7 +74,7 @@ def test_a_cut_file_is_refused(days):
 
 def test_sensors_of_the_city(small_city):
     net_sensors = check_day.city_sensors()
-    assert 0 < net_sensors < len(small_city.getEdges())
+    assert 0 < len(net_sensors) < len(small_city.getEdges())
 
 
 def make_table(days=12):
@@ -186,7 +187,7 @@ def test_only_days_unknown_to_both_models_count(models):
 def test_airflow_runs_existing_programs_and_stays_on_this_computer():
     chain = (ROOT / "airflow" / "dags" / "improve_model.py").read_text(encoding="utf-8")
     modules = re.findall(r"\{PYTHON\} (\w+)\.(\w+)", chain)
-    assert len(modules) == 7 and all((ROOT / package / f"{name}.py").exists() for package, name in modules)
+    assert len(modules) == 8 and all((ROOT / package / f"{name}.py").exists() for package, name in modules)
     compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     airflow = compose.split("\n  airflow:\n")[1]
     assert "profiles: [airflow]" in airflow and '"127.0.0.1:8080:8080"' in airflow

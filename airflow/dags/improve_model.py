@@ -26,10 +26,12 @@ with DAG(
     # a refused day is set aside: trying again would change nothing
     check_day = BashOperator(task_id="check_day", retries=0, bash_command=f"{PYTHON} simulator.check_day {DAY}")
     build_table = BashOperator(task_id="build_table", bash_command=f"{PYTHON} prediction.build_table")
+    check_table = BashOperator(task_id="check_table", retries=0, bash_command=f"{PYTHON} prediction.data_rules")
     train_model = BashOperator(task_id="train_model", bash_command=f"{PYTHON} prediction.train")
     compare_models = BashOperator(task_id="compare_models", bash_command=f"{PYTHON} prediction.release compare")
     # shown as skipped when the model in use is kept
     replace_model = BashOperator(
         task_id="replace_model", bash_command=f"{PYTHON} prediction.release replace", skip_on_exit_code=99)
 
-    (choose_day >> simulate_day >> check_day >> build_table >> train_model >> compare_models >> replace_model)
+    (choose_day >> simulate_day >> check_day >> build_table >> check_table
+     >> train_model >> compare_models >> replace_model)
