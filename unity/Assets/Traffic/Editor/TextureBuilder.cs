@@ -34,6 +34,44 @@ namespace Traffic.EditorTools
             });
         }
 
+        const int CurtainColumns = 32, CurtainRows = 64, PanePixels = 16;         // 1.5 x 1.8 m each, two rows per floor
+
+        /// <summary>Glass facade of a tower, 48 m wide and 115 m high: blue panes of slightly different shades.</summary>
+        public static Texture2D Curtain()
+        {
+            var random = new System.Random(5);
+            var shades = new float[CurtainColumns * CurtainRows];
+            for (int i = 0; i < shades.Length; i++) shades[i] = 0.75f + 0.5f * (float)random.NextDouble();
+            return Save("Curtain Wall", CurtainColumns * PanePixels, CurtainRows * PanePixels, TextureWrapMode.Repeat, (x, y) =>
+            {
+                int row = y / PanePixels;
+                if (x % PanePixels == 0 || y % PanePixels == 0) return new Color(0.2f, 0.22f, 0.24f);
+                Color glass = row % 2 == 0 ? new Color(0.05f, 0.09f, 0.14f) : new Color(0.08f, 0.16f, 0.26f);     // floor slab, then window
+                return glass * shades[row * CurtainColumns + x / PanePixels];
+            });
+        }
+
+        /// <summary>Offices lit at night: groups of neighbouring windows, and a few whole floors.</summary>
+        public static Texture2D CurtainLights()
+        {
+            var random = new System.Random(9);
+            var lit = new Color[CurtainColumns * CurtainRows];
+            for (int row = 1; row < CurtainRows; row += 2)
+            {
+                float busy = random.Next(6) == 0 ? 0.8f : 0.2f;
+                Color light = Color.black;
+                for (int column = 0; column < CurtainColumns; column++)
+                {
+                    if (column % 3 == 0)
+                        light = random.NextDouble() > busy ? Color.black
+                            : Color.Lerp(new Color(1, 0.74f, 0.42f), new Color(0.85f, 0.9f, 1), (float)random.NextDouble()) * (0.35f + 0.5f * (float)random.NextDouble());
+                    lit[row * CurtainColumns + column] = light;
+                }
+            }
+            return Save("Curtain Wall Lights", CurtainColumns * PanePixels, CurtainRows * PanePixels, TextureWrapMode.Repeat, (x, y) =>
+                x % PanePixels == 0 || y % PanePixels == 0 ? Color.black : lit[y / PanePixels * CurtainColumns + x / PanePixels]);
+        }
+
         /// <summary>4 shop windows under spotlights: two with goods on shelves, two with tables and hanging lamps.</summary>
         public static Texture2D Shops()
         {

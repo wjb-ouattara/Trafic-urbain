@@ -45,6 +45,7 @@ namespace Traffic
             AddLightButton("Nuit", DayNight.Lighting.Night);
             AddLightButton("Heure simulée", DayNight.Lighting.Clock);
             panel.AddButton("Vue", "Carrefour", () => false, scene.ShowJunction);
+            panel.AddButton("Vue", "Twin Center", () => false, scene.ShowTwinCenter);
             panel.AddButton("Vue", "Toute la ville", () => false, scene.ShowWholeCity);
             AddDemoButton("Trafic normal", "demo_normal");
             AddDemoButton("Heure de pointe", "demo_rush_hour");

@@ -128,6 +128,12 @@ namespace Traffic
             if (Showcase != null) cityCamera.LookAt(Showcase.Centre, 110, 245, 34);      // no building hides the queues
         }
 
+        /// <summary>From the south-east, above the low houses.</summary>
+        public void ShowTwinCenter()
+        {
+            if (Showcase != null) cityCamera.LookAt(TwinCenter.Place(Geo) + new Vector3(12, 48, -20), 210, 325, 10);
+        }
+
         public void ShowWholeCity()
         {
             if (Geo != null) cityCamera.Frame(Geo.Size);

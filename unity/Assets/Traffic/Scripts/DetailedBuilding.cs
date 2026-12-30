@@ -11,7 +11,7 @@ namespace Traffic
     /// A block of flats of Casablanca with real relief: shops, recessed windows, balconies and a furnished roof.
     /// The footprint and the height are those of the map; everything else is decoration, always the same for a given seed.
     /// </summary>
-    public class DetailedBuilding
+    public class DetailedBuilding : WallBuilder
     {
         const float ShopWidth = 4.6f;                       // metres
         const float Recess = 0.22f, BalconyDepth = 1.25f;
@@ -30,9 +30,6 @@ namespace Traffic
         readonly float height, groundFloor, floorHeight, parapet;
         readonly int floors;
         int nextSign;
-
-        // frame of the wall being built: x along the wall, y up, z towards the street
-        Vector3 origin, along, outwards;
 
         public Mesh Mesh { get; }
         /// <summary>Windows, shop windows and signs: apart, because they need no shadow.</summary>
@@ -66,10 +63,7 @@ namespace Traffic
             }
             for (int i = 0; i < outline.Count; i++)
             {
-                Vector2 p = outline[i], d = (outline[(i + 1) % outline.Count] - p).normalized, middle = Middle(i);
-                origin = new Vector3(p.x, 0, p.y);
-                along = new Vector3(d.x, 0, d.y);
-                outwards = new Vector3(d.y, 0, -d.x);
+                StartWall(outline[i], outline[(i + 1) % outline.Count]);
                 if (sides[i] == WallSide.Blind)
                 {
                     Panel(wall, 0, Length(i), 0, height, 0);
@@ -96,40 +90,7 @@ namespace Traffic
         Vector2 Middle(int i) => (outline[(i + 1) % outline.Count] + outline[i]) / 2;
         float DistanceToMiddle(int i, Vector2 point) => (Middle(i) - point).magnitude;
 
-        /// <summary>The same outline, larger (or smaller when negative) by this distance.</summary>
-        public static List<Vector2> Offset(List<Vector2> outline, float distance)
-        {
-            var result = new List<Vector2>();
-            for (int i = 0; i < outline.Count; i++)
-            {
-                Vector2 p = outline[i];
-                Vector2 a = (p - outline[(i + outline.Count - 1) % outline.Count]).normalized, b = (outline[(i + 1) % outline.Count] - p).normalized;
-                Vector2 na = new Vector2(a.y, -a.x), nb = new Vector2(b.y, -b.x), sum = na + nb;
-                result.Add(p + sum * (distance / Mathf.Max(0.3f, 1 + Vector2.Dot(na, nb))));     // sharp corners are kept short
-            }
-            return result;
-        }
-
         // ---------- shapes in the frame of the wall ----------
-        Vector3 At(float x, float y, float z) => origin + along * x + Vector3.up * y + outwards * z;
-
-        void Panel(MeshData mesh, float x0, float x1, float y0, float y1, float z)
-        {
-            if (x1 - x0 > 0.001f && y1 - y0 > 0.001f) mesh.AddSurface(At(x0, y0, z), At(x0, y1, z), At(x1, y1, z), At(x1, y0, z));
-        }
-
-        void Picture(MeshData mesh, float x0, float x1, float y0, float y1, float z, Rect image) =>
-            mesh.AddImage(At(x0, y0, z), At(x0, y1, z), At(x1, y1, z), At(x1, y0, z), image);
-
-        void Box(MeshData mesh, float x0, float x1, float y0, float y1, float z0, float z1)
-        {
-            Panel(mesh, x0, x1, y0, y1, z1);
-            mesh.AddSurface(At(x0, y1, z1), At(x0, y1, z0), At(x1, y1, z0), At(x1, y1, z1));
-            mesh.AddSurface(At(x0, y0, z0), At(x0, y0, z1), At(x1, y0, z1), At(x1, y0, z0));
-            mesh.AddSurface(At(x0, y0, z0), At(x0, y1, z0), At(x0, y1, z1), At(x0, y0, z1));
-            mesh.AddSurface(At(x1, y0, z1), At(x1, y1, z1), At(x1, y1, z0), At(x1, y0, z0));
-        }
-
         /// <summary>A wall with a hole, and the four sides of the hole.</summary>
         void WallAround(MeshData mesh, float x0, float x1, float y0, float y1, float left, float right, float bottom, float top, float depth)
         {
@@ -455,7 +416,5 @@ namespace Traffic
             }
             return inside;
         }
-
-        static Vector3 Ground(Vector2 p) => new Vector3(p.x, 0, p.y);
     }
 }

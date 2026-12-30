@@ -244,4 +244,5 @@ Sky photo: [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/klo
 Walls and roof of the detailed corner building: [Plastered Wall](https://polyhaven.com/a/plastered_wall),
 [Plastered Wall 03](https://polyhaven.com/a/plastered_wall_03) and [Preconcrete Wall 001 Long](https://polyhaven.com/a/preconcrete_wall_001_long)
 by Poly Haven (CC0). Its footprint and height come from the map; its balconies, shops and signs are invented decoration.
+The same goes for the other buildings around the junction and for the facades of the Twin Center.
 Map data © OpenStreetMap contributors (ODbL). Simulation: Eclipse SUMO.

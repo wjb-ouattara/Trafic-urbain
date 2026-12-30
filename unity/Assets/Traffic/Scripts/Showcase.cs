@@ -14,7 +14,7 @@ namespace Traffic
         // Boulevard Mohamed Zerktouni x Boulevard Brahim Roudani, Casablanca: the busiest lights of the simulation
         const double Lon = -7.629656, Lat = 33.585537;
         const float BuildingRadius = 190;
-        const float DetailDistance = 130;           // metres from the camera; further away, the light version is shown
+        const float DetailDistance = 165;           // metres from the camera, more than the corner building in the first view; beyond, the light version
         const float ShopLightRadius = 90;
         const int MaxShopLights = 24;
         const float LampHeight = 8, HeadHeight = 5.7f, LensGap = 0.38f;
@@ -26,7 +26,7 @@ namespace Traffic
         readonly Dictionary<int, (Vector3 position, Quaternion rotation)> heads = new Dictionary<int, (Vector3, Quaternion)>();
         readonly List<Light> lamps = new List<Light>();
         readonly List<MeshRenderer> panes = new List<MeshRenderer>();
-        MeshRenderer bulbs;
+        MeshRenderer bulbs, twinPanes;
         int shopLights;
         bool night;
 
@@ -54,7 +54,7 @@ namespace Traffic
 
         /// <summary>The detailed buildings replace the plain blocks here.</summary>
         public bool Includes(Building building) =>
-            Array.Exists(building.Footprint, p => (geo.ToWorld(p[0], p[1]) - Centre).magnitude < BuildingRadius);
+            TwinCenter.Includes(building, geo) || Array.Exists(building.Footprint, p => (geo.ToWorld(p[0], p[1]) - Centre).magnitude < BuildingRadius);
 
         public void BuildBuildings()
         {
@@ -66,27 +66,39 @@ namespace Traffic
                 if (CityMeshes.TryGetOutline(building.Footprint, geo, out List<Vector2> outline) && (outline[0] - centre).magnitude < BuildingRadius * 3)
                     all.Add((building, outline));
             MeshData paving = new MeshData(), edge = new MeshData();
+            var twin = new List<(List<Vector2> outline, float height)>();
             for (int i = 0; i < all.Count; i++)
             {
                 (Building building, List<Vector2> outline) = all[i];
                 if (!Includes(building)) continue;
                 bool isModel = building == model;
-                WallSide SideOf(Vector2 from, Vector2 to)
-                {
-                    Vector2 d = (to - from).normalized, outwards = new Vector2(d.y, -d.x);
-                    foreach (float part in new[] { 0.2f, 0.5f, 0.8f })
-                        if (all.Exists(other => other.building != building && Contains(other.outline, Vector2.Lerp(from, to, part) + outwards * 0.8f))) return WallSide.Blind;
-                    return streets.Find((from + to) / 2 + outwards * 9, 6, out _) != null ? WallSide.Street : WallSide.Back;
-                }
-                AddDetailedBuilding(outline, building.Height, isModel ? BuildingStyle.Corner : BuildingStyle.Draw(i, building.Height), SideOf, isModel ? outline.Count + 5 : i);
+                if (TwinCenter.Includes(building, geo)) twin.Add((outline, building.Height));
+                else AddDetailedBuilding(outline, building.Height, isModel ? BuildingStyle.Corner : BuildingStyle.Draw(i, building.Height), SideOf, isModel ? outline.Count + 5 : i);
                 // paved all around, a step above the road: the closest lane is further than this
                 const float top = 0.34f;
                 List<Vector2> outer = DetailedBuilding.Offset(outline, isModel ? 2.4f : 1.4f);
                 paving.AddFlatPolygon(outer, top, metric: true);
                 edge.AddWalls(outer, top);
             }
+            if (twin.Count > 0) AddTwinCenter(twin, (from, to) => SideOf(from, to) == WallSide.Blind);
             Add("Paving", paving.ToMesh("Paving"), materials.Pavement);
             Add("Paving edge", edge.ToMesh("Paving edge"), materials.Kerb);
+
+            WallSide SideOf(Vector2 from, Vector2 to)
+            {
+                Vector2 d = (to - from).normalized, outwards = new Vector2(d.y, -d.x);
+                foreach (float part in new[] { 0.2f, 0.5f, 0.8f })
+                    if (all.Exists(other => Contains(other.outline, Vector2.Lerp(from, to, part) + outwards * 0.8f))) return WallSide.Blind;
+                return streets.Find((from + to) / 2 + outwards * 9, 6, out _) != null ? WallSide.Street : WallSide.Back;
+            }
+        }
+
+        void AddTwinCenter(List<(List<Vector2> outline, float height)> buildings, Func<Vector2, Vector2, bool> isHidden)
+        {
+            var twin = new TwinCenter(buildings, isHidden, new Vector2(Centre.x, Centre.z));
+            Add("Twin Center", twin.Walls, null).sharedMaterials = materials.TwinCenterParts;
+            twinPanes = Add("Twin Center panes", twin.Panes, null);
+            twinPanes.sharedMaterials = materials.TwinCenterPanes(night);
         }
 
         /// <summary>The corner building, with the large sign and the long balconies.</summary>
@@ -211,6 +223,7 @@ namespace Traffic
         void ShowNight()
         {
             foreach (MeshRenderer view in panes) view.sharedMaterials = materials.BuildingPanes(night);
+            if (twinPanes != null) twinPanes.sharedMaterials = materials.TwinCenterPanes(night);
             if (bulbs != null) bulbs.sharedMaterial = night ? materials.LampOn : materials.LampOff;
             foreach (Light lamp in lamps) lamp.enabled = night;
         }

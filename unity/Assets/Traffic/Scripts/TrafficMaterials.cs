@@ -35,6 +35,18 @@ namespace Traffic
             ? new[] { WindowGlass, WindowLit, ShopGlassNight, SignsNight }
             : new[] { WindowGlass, WindowGlass, ShopGlassDay, SignsDay };
 
+        [Header("Twin Center")]
+        public Material Cladding;
+        public Material CurtainDay, CurtainNight, TwinSignDay, TwinSignNight;
+
+        /// <summary>In the order of the parts of TwinCenter.Walls.</summary>
+        public Material[] TwinCenterParts => new[] { Cladding, WindowFrame, Roofs[0] };
+
+        /// <summary>In the order of the parts of TwinCenter.Panes.</summary>
+        public Material[] TwinCenterPanes(bool night) => night
+            ? new[] { CurtainNight, ShopGlassNight, TwinSignNight, LampOn }
+            : new[] { CurtainDay, ShopGlassDay, TwinSignDay, Cladding };
+
         /// <summary>Cars have various colours, never red: red means accident. A given car always keeps its colour.</summary>
         public Material PaintOf(string type, int number) =>
             type == "car" && CarPaints.Length > 0 ? CarPaints[number % CarPaints.Length] : ForVehicle(type);

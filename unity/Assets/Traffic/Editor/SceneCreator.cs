@@ -129,6 +129,12 @@ namespace Traffic.EditorTools
                     Relief(Matte("Roof Concrete", 1.25f, 1.32f, 1.38f), "plastered_wall_03", 4, 1), Relief(Matte("Roof Light", 1.6f, 1.72f, 1.82f), "plastered_wall_03", 5, 1),
                 },
                 Equipment = Satin("Roof Equipment", 0.8f, 0.8f, 0.78f, 0.4f),
+
+                Cladding = Satin("Cladding", 0.8f, 0.77f, 0.72f, 0.35f),
+                CurtainDay = Mirror(Textured(Matte("Curtain Day", 1, 1, 1), TextureBuilder.Curtain())),
+                CurtainNight = Lit(Mirror(Textured(Matte("Curtain Night", 1, 1, 1), TextureBuilder.Curtain())), TextureBuilder.CurtainLights(), new Color(1.9f, 1.9f, 1.9f)),
+                TwinSignDay = Lit(Textured(Satin("Twin Sign Day", 1, 1, 1, 0.3f), TwinSign()), TwinSign(), new Color(0.4f, 0.4f, 0.4f)),
+                TwinSignNight = Lit(Textured(Satin("Twin Sign Night", 1, 1, 1, 0.3f), TwinSign()), TwinSign(), new Color(2.4f, 2.1f, 1.7f)),
             };
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -184,7 +190,16 @@ namespace Traffic.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        static Texture2D TwinSign() => Photo(Root + "/Textures/Twin Center Sign.png", TextureImporterType.Default);
+
         static Texture2D Signs() => Photo(Root + "/Textures/Shop Signs.png", TextureImporterType.Default);
+
+        /// <summary>Glass of an office tower: half a mirror.</summary>
+        static Material Mirror(Material material)
+        {
+            Glass(material).SetColor("_SpecColor", new Color(0.5f, 0.54f, 0.58f));
+            return material;
+        }
 
         /// <summary>Reflects the sky and the street more than plain paint does.</summary>
         static Material Glass(Material material)
