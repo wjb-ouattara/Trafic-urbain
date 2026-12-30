@@ -65,7 +65,7 @@ def test_every_road_has_its_own_french_name():
         return SimpleNamespace(getName=lambda: name, getShape=lambda: list(shape))
     edges = {"a": edge("Boulevard Mohamed Zerktouni شارع محمد الزرقطوني", (0, 0), (10, 10)),
              "b": edge("Boulevard Mohamed Zerktouni شارع محمد الزرقطوني", (10, 10), (20, 21)),
-             "c": edge("", (0, 0), (-10, 0))}
-    assert road_names(SimpleNamespace(getEdge=edges.get), ["a", "b", "c"]) == {
+             "c": edge("", (0, 0), (-10, 0)), "d": edge("Rue d&apos;Alger زنقة الجزائر", (0, 0), (0, 10))}
+    assert road_names(SimpleNamespace(getEdge=edges.get), ["a", "b", "c", "d"]) == {
         "a": "Bd Mohamed Zerktouni, vers le nord-est", "b": "Bd Mohamed Zerktouni, vers le nord-est (2)",
-        "c": "Rue sans nom, vers l'ouest"}
+        "c": "Rue sans nom, vers l'ouest", "d": "Rue d'Alger, vers le nord"}

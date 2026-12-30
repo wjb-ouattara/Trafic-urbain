@@ -1,5 +1,6 @@
 """Live predictions for one run, without any network: messages in, predictions out."""
 import csv
+import html
 import math
 import re
 from pathlib import Path
@@ -25,8 +26,8 @@ def road_names(net, sensors):
         edge = net.getEdge(sensor)
         (x0, y0), (x1, y1) = edge.getShape()[0][:2], edge.getShape()[-1][:2]
         heading = COMPASS[round(math.degrees(math.atan2(x1 - x0, y1 - y0)) / 45) % 8]
-        # the map gives the French name, then the Arabic one
-        street = re.split("[\u0600-\u06ff]", edge.getName() or "")[0].strip() or "Rue sans nom"
+        # the map gives the French name, then the Arabic one; SUMO writes an apostrophe as &apos;
+        street = re.split("[\u0600-\u06ff]", html.unescape(edge.getName() or ""))[0].strip() or "Rue sans nom"
         street = street.replace("Boulevard ", "Bd ").replace("Avenue ", "Av. ")
         name = f"{street}, vers {heading}"
         used[name] = used.get(name, 0) + 1

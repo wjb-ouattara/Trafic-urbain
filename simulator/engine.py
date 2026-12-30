@@ -5,6 +5,7 @@
 """
 import hashlib
 import heapq
+import html
 import json
 import math
 import random
@@ -258,7 +259,7 @@ class SimulationEngine:
             px, py = sumolib.geomhelper.positionAtShapeOffset(lane.getShape(), position)
             accident_lon, accident_lat = self.net.convertXY2LonLat(px, py)
             self.accidents[vehicle_id] = {
-                "accident": accident_id, "road": road.getID(), "name": road.getName(),
+                "accident": accident_id, "road": road.getID(), "name": html.unescape(road.getName()),
                 "lon": accident_lon, "lat": accident_lat, "duration": duration, "started_at": None,
                 "captured": captured, "lane": lane, "position": position, "requested_at": self.time}
         self.log_event("accident_requested", accident=accident_id, road=road.getID(), position_m=round(offset, 1),
@@ -335,7 +336,8 @@ class SimulationEngine:
             return [[round(c, 6) for c in self.net.convertXY2LonLat(x, y)] for x, y in shape]
         buildings_file = CITY_DIR / "buildings.json"
         return {
-            "roads": [{"id": e.getID(), "name": e.getName(), "path": to_lonlat(e.getShape()),
+            # SUMO writes an apostrophe as &apos;
+            "roads": [{"id": e.getID(), "name": html.unescape(e.getName()), "path": to_lonlat(e.getShape()),
                        "lanes": e.getLaneNumber(), "speed_limit_kmh": round(e.getSpeed() * 3.6)} for e in self.roads],
             "junctions": [to_lonlat(n.getShape()) for n in self.net.getNodes() if len(n.getShape()) >= 3],
             "sensors": [{"road": r, "position": p} for r, p in self.station_positions.items()],
