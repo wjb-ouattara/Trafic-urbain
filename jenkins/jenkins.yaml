@@ -1,0 +1,38 @@
+jenkins:
+  systemMessage: "Tests et construction de la vue 3D. Configuration : dossier jenkins/ du projet."
+  numExecutors: 0                      # nothing runs next to the passwords: all the work is done by the agent
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  nodes:
+    - permanent:
+        name: windows
+        labelString: unity
+        remoteFS: 'D:\jenkins-agent'
+        numExecutors: 1                # one Unity at a time
+        mode: EXCLUSIVE
+        launcher: inbound
+        retentionStrategy: always
+unclassified:
+  location:
+    url: http://localhost:8081/
+jobs:
+  - script: |
+      pipelineJob('vue-3d') {
+        displayName('Vue 3D')
+        description('Tests Unity, puis construction de Traffic.exe, pour chaque nouvelle version de la branche main.')
+        definition {
+          cpsScm {
+            // only main, never the proposals of strangers: what runs here runs on the owner's computer
+            scm { git { remote { url('${JENKINS_REPOSITORY}') }; branch('refs/heads/main'); extensions { cloneOption { shallow(true); depth(1); noTags(true); reference(''); timeout(20) } } } }
+            scriptPath('jenkins/Jenkinsfile')
+            lightweight(false)
+          }
+        }
+      }

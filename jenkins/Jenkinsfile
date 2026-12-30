@@ -1,0 +1,36 @@
+// The 3D view: its tests, then the Windows program. Runs on the Windows agent, in its own copy of the project.
+pipeline {
+    agent { label 'unity' }
+    triggers { pollSCM('H/5 * * * *') }          // GitHub cannot reach this computer: Jenkins asks every 5 minutes
+    options {
+        disableConcurrentBuilds()
+        timeout(time: 2, unit: 'HOURS')         // the first build prepares all the shaders
+        buildDiscarder(logRotator(numToKeepStr: '10', artifactNumToKeepStr: '3'))
+    }
+    environment {
+        UNITY = 'C:\\Program Files\\Unity\\Hub\\Editor\\6000.7.1f1\\Editor\\Unity.exe'
+    }
+    stages {
+        stage('Tests') {
+            steps {
+                bat 'if exist results rmdir /s /q results'
+                bat 'mkdir results'
+                bat '"%UNITY%" -batchmode -projectPath unity -runTests -testPlatform EditMode -testResults "%WORKSPACE%\\results\\tests.xml" -logFile "%WORKSPACE%\\results\\tests.log"'
+            }
+            post {
+                always { nunit testResultsPattern: 'results/tests.xml', failIfNoResults: true }
+            }
+        }
+        stage('Build') {
+            steps {
+                bat 'if exist unity\\Build rmdir /s /q unity\\Build'
+                bat '"%UNITY%" -batchmode -quit -projectPath unity -executeMethod Traffic.EditorTools.AppBuilder.Build -logFile "%WORKSPACE%\\results\\build.log"'
+                bat 'if not exist unity\\Build\\Traffic.exe exit 1'
+            }
+        }
+    }
+    post {
+        success { archiveArtifacts artifacts: 'unity/Build/**', excludes: 'unity/Build/*DontShipItWithYourGame/**' }
+        always { archiveArtifacts artifacts: 'results/*.log', allowEmptyArchive: true }
+    }
+}

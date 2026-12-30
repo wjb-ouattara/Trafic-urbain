@@ -111,7 +111,7 @@ arrived, never the ground truth, and the score is computed on days the model has
 Save `traffic_model.txt`, `usual_traffic.csv` and `model_info.json`, written by the notebook, in `data/model/`. Then, once:
 
 ```bash
-cp .env.example .env                                 # and choose the five passwords
+cp .env.example .env                                 # and choose the six passwords
 pip install -r prediction/requirements.txt
 ```
 
@@ -284,6 +284,21 @@ cd web && npm test           # web page
 
 They run on a small town built in a temporary folder: your city and your data are not touched.
 
+### Testing and building the 3D view (Jenkins)
+
+The 3D view needs the Unity editor and its licence, so Jenkins does it on this computer: it looks at `main` on GitHub every 5 minutes
+and, for a new version, runs the Unity tests, builds `Traffic.exe` and keeps the last three programs. Choose
+`JENKINS_ADMIN_PASSWORD` in `.env`, then in PowerShell, with Docker Desktop and Unity Hub open:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File jenkins\start.ps1      # http://localhost:8081, user admin
+powershell -ExecutionPolicy Bypass -File jenkins\stop.ps1
+```
+
+Jenkins runs in Docker; Unity is driven by a small agent on Windows, in `D:\jenkins-agent` (its own Java and its own copy of the
+code, several GB: the project folder is never touched). The first build is long, the next ones are much faster. Do not run it during
+a demo. Only the owner's `main` branch is built: a job runs with the rights of the Windows user. The whole configuration is in `jenkins/`.
+
 ## Output files (`data/runs/<date>-seed<N>/`)
 
 | File | Content | Usage |
@@ -314,6 +329,7 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `prediction/live.py`: from Kafka to MySQL, with predictions; `prediction/forecaster.py`: the predictions themselves
 - `prediction/features.py`: what a model knows at a given time; `prediction/build_table.py`: the training table
 - `analysis/history.py`: the Spark summary of all the days; `analysis/check_history.py`: the same without Spark, to check it
+- `jenkins/`: tests and construction of the 3D view
 - `airflow/`: the automatic chain (`dags/improve_model.py`) and its Docker image
 - `simulator/check_day.py`: accepts or sets aside a new day
 - `prediction/train.py`: the training of the notebook, without Colab; `prediction/release.py`: comparison and replacement
