@@ -7,13 +7,15 @@ export const sizeOf = type => VEHICLE_SIZES[type] || VEHICLE_SIZES.car;
 const RED = [229, 72, 77], ORANGE = [245, 165, 36], GREEN = [63, 185, 132];
 
 /** Red (blocked), orange, green (free flow); grey when the road is empty. */
-export function flowColor(flow, alpha = 255) {
-  if (flow < 0) return [74, 88, 101, alpha];
+export function flowColor(flow, alpha = 255, empty = [74, 88, 101]) {
+  if (flow < 0) return [...empty, alpha];
   const [from, to, t] = flow < .5 ? [RED, ORANGE, flow * 2] : [ORANGE, GREEN, flow * 2 - 1];
   return [...from.map((v, i) => Math.round(v + (to[i] - v) * t)), alpha];
 }
 
-export const vehicleColor = speed => flowColor(Math.min(1, speed / 45)).map((c, i) => i < 3 ? Math.min(255, c + 45) : c);
+/** shift makes vehicles lighter or darker than the road, depending on the theme. */
+export const vehicleColor = (speed, shift) =>
+  flowColor(Math.min(1, speed / 45)).map((c, i) => i < 3 ? Math.max(0, Math.min(255, c + shift)) : c);
 
 /** Corners on the ground. The SUMO position is the FRONT bumper; angles are clockwise from the north. */
 export function vehicleFootprint(vehicle, scale = 1) {
@@ -33,6 +35,15 @@ export function interpolateVehicles(vehicles, previous, progress) {
     const turn = ((angle - p[3] + 540) % 360) - 180;
     return {id, type, speed, lon: p[1] + (lon - p[1]) * progress, lat: p[2] + (lat - p[2]) * progress, angle: p[3] + turn * progress};
   });
+}
+
+// Boulevard Mohamed Zerktouni x Boulevard Brahim Roudani: the junction shown in detail by the 3D view
+const JUNCTION = {longitude: -7.629656, latitude: 33.585537};
+
+/** Close view of the main junction, or null in a city that does not have it. */
+export function junctionView(junctions) {
+  const near = ([lon, lat]) => Math.abs(lon - JUNCTION.longitude) < 6e-4 && Math.abs(lat - JUNCTION.latitude) < 6e-4;
+  return junctions.some(outline => near(outline[0])) ? {...JUNCTION, zoom: 17.4, pitch: 50, bearing: 20, maxPitch: 75} : null;
 }
 
 /** View showing the whole city. */

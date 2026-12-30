@@ -1,4 +1,5 @@
-:root{color-scheme:dark;--background:#10151b;--panel:#19212aee;--border:#33404d;--text:#eef2f5;--muted:#a5b3c0;--accent:#ffc247;--danger:#ff8f8f}
+:root{color-scheme:light;--background:#dfe4e9;--panel:#fffffff2;--border:#c9d1d9;--text:#17202a;--muted:#55626f;--accent:#ffc247;--warning:#8a5200;--danger:#b3261e;--button:#f1f4f7;--button-hover:#e2e8ee;--focus:#1565c0}
+:root[data-theme=dark]{color-scheme:dark;--background:#10151b;--panel:#19212aee;--border:#33404d;--text:#eef2f5;--muted:#a5b3c0;--warning:#ffc247;--danger:#ff8f8f;--button:#25303b;--button-hover:#304050;--focus:#ffc247}
 *{box-sizing:border-box}
 body{margin:0;height:100vh;overflow:hidden;background:var(--background);color:var(--text);font:14px/1.4 system-ui,sans-serif}
 #map{position:absolute;inset:0}
@@ -8,7 +9,7 @@ aside.controls{left:auto;right:16px;max-height:calc(100vh - 56px)}
 .clock{font-size:32px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
 .running{font-weight:600;margin-top:4px;min-height:1.4em}
 .muted{color:var(--muted);font-size:13px}
-.warning{color:var(--accent);font-size:13px}
+.warning{color:var(--warning);font-size:13px}
 p{margin:6px 0}
 dl{margin:12px 0}
 dl div{display:flex;justify-content:space-between;padding:1px 0}
@@ -22,16 +23,16 @@ h2 span{font-variant-numeric:tabular-nums}
 .row{display:flex;gap:6px;margin-top:6px}
 .row>*{flex:1}
 .row>.small{flex:0 0 auto}
-button,select,input[type=number]{font:inherit;color:var(--text);background:#25303b;border:1px solid var(--border);border-radius:6px;padding:7px 8px}
+button,select,input[type=number]{font:inherit;color:var(--text);background:var(--button);border:1px solid var(--border);border-radius:6px;padding:7px 8px}
 button{cursor:pointer}
-button:hover:enabled{background:#304050}
+button:hover:enabled{background:var(--button-hover)}
 button:disabled{opacity:.5;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 button[aria-pressed=true],button.primary,button.primary:hover:enabled{background:var(--accent);border-color:var(--accent);color:#1c1503;font-weight:600}
 label{display:block;margin-top:8px}
 select,input[type=number]{display:block;width:100%;margin-top:4px}
 input[aria-invalid=true]{border-color:var(--danger)}
-input[type=range]{width:100%;margin:0;accent-color:var(--accent)}
+input[type=range]{width:100%;margin:0;accent-color:var(--focus)}
 .check{display:flex;gap:6px;align-items:center}
 .legend{height:8px;border-radius:4px;background:linear-gradient(90deg,#e5484d,#f5a524,#3fb984);margin:4px 0}
 .ends{display:flex;justify-content:space-between}

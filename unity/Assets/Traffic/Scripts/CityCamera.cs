@@ -5,9 +5,10 @@ namespace Traffic
 {
     /// <summary>
     /// Three ways to look at the city:
-    ///   Overview  looks at a point on the ground. Arrows or ZQSD to move, A and E to turn, wheel to zoom.
+    ///   Overview  looks at a point on the ground. Drag the ground with the left button to move, with the right button to
+    ///             turn, wheel to zoom towards the mouse. Arrows or ZQSD also move, A and E also turn.
     ///   Free      flies anywhere. ZQSD to move, A and E to go down and up, right button to look, Shift to go faster.
-    ///   Follow    stays behind a vehicle. Wheel to get closer.
+    ///   Follow    stays behind a vehicle. Wheel to get closer, drag with the left button to leave it.
     /// Keys are read by position: they are written here for AZERTY, and are WASD, Q and E on QWERTY.
     /// </summary>
     public class CityCamera : MonoBehaviour
@@ -17,12 +18,23 @@ namespace Traffic
         public Vector3 target;
         public float distance = 1500, yaw, pitch = 50;
 
+        /// <summary>Pixels: below this, a pressed mouse is a click and not a drag.</summary>
+        public const float DragStart = 6;
+
+        Vector2 pressedAt;
+        bool pressed;
+        Vector3 held;               // point of the ground under the mouse when the drag started
+        float limit = 5000;         // metres from the centre: the city cannot be lost
         float followDistance = 18;
         Vector3 vehicle;
         float vehicleAngle;
 
         public View Mode { get; private set; }
         public string FollowedVehicle { get; private set; }
+        /// <summary>True from the start of a drag until the button is released, included.</summary>
+        public bool IsDragging { get; private set; }
+        /// <summary>The mouse is over a panel: it does not move the camera.</summary>
+        public bool MouseOnPanel { get; set; }
 
         /// <summary>How far the ground is, roughly: used to enlarge what would be too small to see.</summary>
         public float ViewDistance => Mode == View.Overview ? distance : Mode == View.Free ? transform.position.y : 0;
@@ -35,6 +47,7 @@ namespace Traffic
             yaw = 0;
             pitch = 50;
             distance = Mathf.Max(citySize.x, citySize.y) * 0.6f;
+            limit = Mathf.Max(citySize.x, citySize.y) * 0.75f;
         }
 
         /// <summary>Overview of one place, seen from close by.</summary>
@@ -94,22 +107,69 @@ namespace Traffic
             vehicleAngle = angle;
         }
 
+        /// <summary>Point of the ground on a ray; near or above the horizon, the ray stops at maxReach.</summary>
+        public static Vector3 GroundPoint(Ray ray, float maxReach)
+        {
+            float reach = ray.direction.y < -0.001f ? Mathf.Min(ray.origin.y / -ray.direction.y, maxReach) : maxReach;
+            Vector3 point = ray.GetPoint(reach);
+            point.y = 0;
+            return point;
+        }
+
+        /// <summary>New target when the distance is multiplied by factor and this point must stay where it is on screen.</summary>
+        public static Vector3 ZoomTarget(Vector3 target, Vector3 point, float factor) => point + (target - point) * factor;
+
+        Vector3 GroundUnder(Vector2 mouse) => GroundPoint(GetComponent<Camera>().ScreenPointToRay(mouse), distance * 4);
+
+        void ReadDrag(Mouse mouse)
+        {
+            Vector2 position = mouse.position.ReadValue();
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                pressed = !MouseOnPanel;
+                pressedAt = position;
+            }
+            if (!mouse.leftButton.isPressed) pressed = IsDragging = false;
+            if (pressed && !IsDragging && Mode != View.Free && (position - pressedAt).magnitude > DragStart)
+            {
+                IsDragging = true;
+                if (Mode == View.Follow) LookAt(new Vector3(vehicle.x, 0, vehicle.z), 70, transform.eulerAngles.y, 30);
+                else held = GroundUnder(position);
+            }
+            else if (IsDragging && Mode == View.Overview) target += held - GroundUnder(position);
+        }
+
         void LateUpdate()
         {
             float time = Time.unscaledDeltaTime;
-            float wheel = Mouse.current == null ? 0 : Mathf.Clamp(Mouse.current.scroll.ReadValue().y, -3, 3);
+            float wheel = Mouse.current == null || MouseOnPanel ? 0 : Mathf.Clamp(Mouse.current.scroll.ReadValue().y, -3, 3);
             float zoom = Mathf.Pow(0.88f, wheel);
             var move = new Vector3(Axis(Key.D, Key.A) + Axis(Key.RightArrow, Key.LeftArrow), 0,
                                    Axis(Key.W, Key.S) + Axis(Key.UpArrow, Key.DownArrow));
+            bool wasFollowing = Mode == View.Follow;
+            if (Mouse.current != null) ReadDrag(Mouse.current);
             switch (Mode)
             {
                 case View.Overview:
                     // faster when seen from far away
                     target += Quaternion.Euler(0, yaw, 0) * move * (distance * 0.8f * time);
                     yaw += Axis(Key.E, Key.Q) * 70 * time;
-                    distance = Mathf.Clamp(distance * zoom, 30, 4000);
+                    if (Mouse.current != null && Mouse.current.rightButton.isPressed && !MouseOnPanel)
+                    {
+                        Vector2 turn = Mouse.current.delta.ReadValue() * 0.2f;
+                        yaw += turn.x;
+                        pitch = Mathf.Clamp(pitch - turn.y, 8, 89);
+                    }
+                    if (wheel != 0)
+                    {
+                        float next = Mathf.Clamp(distance * zoom, 30, 4000);
+                        target = ZoomTarget(target, GroundUnder(Mouse.current.position.ReadValue()), next / distance);
+                        distance = next;
+                    }
+                    target = new Vector3(Mathf.Clamp(target.x, -limit, limit), target.y, Mathf.Clamp(target.z, -limit, limit));
                     Quaternion rotation = Quaternion.Euler(pitch, yaw, 0);
                     transform.SetPositionAndRotation(target - rotation * Vector3.forward * distance, rotation);
+                    if (wasFollowing && Mouse.current != null) held = GroundUnder(Mouse.current.position.ReadValue());
                     break;
 
                 case View.Free:

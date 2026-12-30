@@ -20,6 +20,10 @@ namespace Traffic
         float reflectedHeight = float.NaN;
         int skyRender = -1, streetRender = -1;      // -1 when nothing was asked yet
 
+        /// <summary>Light chosen on the screen. It only changes the picture: the time of the simulation stays the same.</summary>
+        public enum Lighting { Day, Evening, Night, Clock }
+
+        public Lighting Choice { get; set; } = Lighting.Day;
         public bool IsNight { get; private set; }
 
         void Awake()
@@ -66,8 +70,21 @@ namespace Traffic
             return -HighestSun * Mathf.Sin(Mathf.PI * Mathf.Repeat(hour - Sunset, 24) / (24 - day));
         }
 
+        /// <summary>Time of day used for the light, in seconds.</summary>
+        public static double LightClock(Lighting choice, double clock)
+        {
+            switch (choice)
+            {
+                case Lighting.Day: return 10.5 * 3600;
+                case Lighting.Evening: return 18.1 * 3600;
+                case Lighting.Night: return 22 * 3600;
+                default: return clock;
+            }
+        }
+
         public void Show(double clock)
         {
+            clock = LightClock(Choice, clock);
             float height = SunHeight(clock), hour = (float)(clock / 3600 % 24);
             float dusk = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-9, 3, height));  // 0 at night, 1 when the sun is on the horizon
             float day = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(2, 14, height));   // 1 in full day

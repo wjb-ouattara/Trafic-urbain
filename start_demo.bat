@@ -11,7 +11,8 @@ set PROGRAM=%~dp0unity\Build\Traffic.exe
 
 curl -s -o nul -m 2 http://localhost:%PORT%/api/scenarios
 if not errorlevel 1 (
-    echo Le simulateur tourne déjà.
+    echo Le simulateur tourne déjà : la simulation en cours continue.
+    echo Pour repartir de l'heure de pointe, fermez sa fenêtre, puis relancez cette démo.
     goto ready
 )
 echo Démarrage du simulateur...

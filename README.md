@@ -154,22 +154,28 @@ distribution is not `Ubuntu-24.04`, change its name at the top of the file. To s
 
 | Control | Action |
 |---|---|
+| Drag with the left button | Move over the city; leave a followed vehicle |
+| Drag with the right button | Turn and tilt; look around with the free camera |
+| Mouse wheel | Zoom towards the mouse |
 | Click on a road | Create a 10-minute accident there |
 | Click on a sensor (blue cube) | Make it fail, or repair it (black cube) |
 | Click on a vehicle | Follow it |
 | Delete | Clear all accidents |
 | V | Accidents block one lane, or all lanes of the direction |
 | C | Go to the detailed junction |
+| L | Next light: day, late afternoon, night, simulated time |
 | F | Free camera on or off |
 | Escape | Back to the overview |
 | Arrows, or WASD (ZQSD on AZERTY) | Move |
 | Q and E (A and E on AZERTY) | Turn; down and up with the free camera |
-| Mouse wheel | Zoom |
-| Right button held, Shift | Look around, go faster (free camera) |
+| Shift | Go faster (free camera) |
+
+The view opens on the detailed junction, by day. The buttons at the top right change the light and the place. The light is
+only a picture: the clock of the simulation stays the same.
 
 One junction is shown in detail: Boulevard Zerktouni x Boulevard Brahim Roudani, the busiest traffic lights of the
-simulation. Its masts show the real state of the lights. The sun, the headlights and the street lamps follow the clock
-of the simulation. This is decoration: it changes nothing in the data. In another city, this junction is simply absent.
+simulation. Its masts show the real state of the lights. With the light set to the simulated time (**Heure simulée**), the sun, the
+headlights and the street lamps follow the clock of the simulation. This is decoration: it changes nothing in the data. In another city, this junction is simply absent.
 
 To use another port, select the `Traffic` object and change **Server Address**. If the scene is damaged, the menu
 **Traffic > Create Scene** builds it again. Tests: **Window > General > Test Runner > EditMode > Run All**.

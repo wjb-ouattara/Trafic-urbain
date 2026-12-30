@@ -4,6 +4,8 @@ import {connect} from "./connection.js";
 import {LiveControls, TimeControls} from "./LiveControls.jsx";
 import {ScenarioForm} from "./ScenarioForm.jsx";
 import {Status} from "./Status.jsx";
+import {applyTheme, savedTheme} from "./theme.js";
+import {ViewControls} from "./ViewControls.jsx";
 
 const MESSAGE_DURATION = 4000;
 
@@ -15,12 +17,22 @@ export function App() {
   const [message, setMessage] = useState(null);
   const [clickMode, setClickMode] = useState("accident");
   const [allLanes, setAllLanes] = useState(true);
+  const [theme, setTheme] = useState(savedTheme);
+  const [hasJunction, setHasJunction] = useState(false);
+  const latestTheme = useRef(theme);
+
+  useEffect(() => {
+    latestTheme.current = theme;
+    applyTheme(theme);
+    map.current?.setTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     connection.current = connect({
       onCity(city, list) {
         map.current?.destroy();
-        map.current = new CityMap(container.current, city, place => clickMap.current(place));
+        map.current = new CityMap(container.current, city, latestTheme.current, place => clickMap.current(place));
+        setHasJunction(map.current.views.junction != null);
         setScenarios(list);
       },
       onFrame(next) {
@@ -61,6 +73,7 @@ export function App() {
     <aside>
       <Status frame={frame} connected={connected} />
       {frame && <fieldset disabled={!connected}><TimeControls frame={frame} send={send} /></fieldset>}
+      {frame && <ViewControls hasJunction={hasJunction} onView={name => map.current?.show(name)} theme={theme} setTheme={setTheme} />}
       <div className="legend" />
       <div className="ends muted"><span>bloqué</span><span>fluide</span></div>
     </aside>

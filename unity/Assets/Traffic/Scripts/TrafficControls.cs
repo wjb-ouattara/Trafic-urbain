@@ -11,7 +11,7 @@ namespace Traffic
     [RequireComponent(typeof(TrafficScene), typeof(StatusPanel))]
     public class TrafficControls : MonoBehaviour
     {
-        const float ClickMargin = 5, MaxDrag = 6;       // pixels
+        const float ClickMargin = 5;                    // pixels
         const float IdleDelay = 2;                      // seconds before an unused mouse stops highlighting things
 
         public enum Target { Nothing, Vehicle, Sensor, Road }
@@ -20,6 +20,7 @@ namespace Traffic
         StatusPanel panel;
         MeshRenderer pointer, roadHighlight;
         Vector2 pressedAt, lastPosition;
+        bool pressedOnCity;
         float lastMouseUse;
         Func<bool> awaited;             // becomes true when the server has applied the last request
         string awaitedMessage;
@@ -38,7 +39,16 @@ namespace Traffic
             panel = GetComponent<StatusPanel>();
             pointer = CreateMarker("Pointer", scene.cube);
             roadHighlight = CreateMarker("Highlighted road", null);
+            AddLightButton("Jour", DayNight.Lighting.Day);
+            AddLightButton("Fin d'après-midi", DayNight.Lighting.Evening);
+            AddLightButton("Nuit", DayNight.Lighting.Night);
+            AddLightButton("Heure simulée", DayNight.Lighting.Clock);
+            panel.AddButton("Vue", "Carrefour", () => false, scene.ShowJunction);
+            panel.AddButton("Vue", "Toute la ville", () => false, scene.ShowWholeCity);
         }
+
+        void AddLightButton(string label, DayNight.Lighting choice) =>
+            panel.AddButton("Lumière", label, () => scene.dayNight.Choice == choice, () => scene.SetLight(choice));
 
         MeshRenderer CreateMarker(string markerName, Mesh mesh)
         {
@@ -58,12 +68,20 @@ namespace Traffic
             if (mouse == null || !scene.HasCity) return;
             Vector2 position = mouse.position.ReadValue();
             bool onScreen = position.x >= 0 && position.y >= 0 && position.x < Screen.width && position.y < Screen.height;
-            FindTarget(position, onScreen && !panel.Covers(position) && !mouse.rightButton.isPressed);
+            bool onPanel = panel.Covers(position), dragging = scene.cityCamera.IsDragging;
+            // a drag started on the city goes on over a panel
+            scene.cityCamera.MouseOnPanel = (onPanel || !onScreen) && !dragging;
+            FindTarget(position, onScreen && !onPanel && !dragging && !mouse.rightButton.isPressed);
             if (position != lastPosition || mouse.leftButton.isPressed) lastMouseUse = Time.realtimeSinceStartup;
             lastPosition = position;
             ShowTarget(Time.realtimeSinceStartup - lastMouseUse < IdleDelay);
-            if (mouse.leftButton.wasPressedThisFrame) pressedAt = position;
-            if (mouse.leftButton.wasReleasedThisFrame && (position - pressedAt).magnitude <= MaxDrag) Click();
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                pressedAt = position;
+                pressedOnCity = onScreen && !onPanel;
+                if (onScreen) panel.Press(position);
+            }
+            if (mouse.leftButton.wasReleasedThisFrame && pressedOnCity && !dragging && (position - pressedAt).magnitude <= CityCamera.DragStart) Click();
         }
 
         void ReadKeys(Keyboard keyboard)
@@ -71,7 +89,8 @@ namespace Traffic
             if (keyboard.deleteKey.wasPressedThisFrame) Send(Commands.ClearAccidents(), () => scene.Frame.Accidents.Length == 0, "Plus aucun accident");
             if (keyboard.fKey.wasPressedThisFrame) scene.cityCamera.ToggleFree();
             if (keyboard.escapeKey.wasPressedThisFrame) scene.cityCamera.ShowOverview();
-            if (keyboard.cKey.wasPressedThisFrame && scene.Showcase != null) scene.cityCamera.LookAt(scene.Showcase.Centre, 95, 20, 28);
+            if (keyboard.cKey.wasPressedThisFrame) scene.ShowJunction();
+            if (keyboard.lKey.wasPressedThisFrame) scene.SetLight((DayNight.Lighting)(((int)scene.dayNight.Choice + 1) % 4));
             if (keyboard.vKey.wasPressedThisFrame)
             {
                 AllLanes = !AllLanes;

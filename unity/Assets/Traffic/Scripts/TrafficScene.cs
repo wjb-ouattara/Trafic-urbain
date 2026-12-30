@@ -100,15 +100,37 @@ namespace Traffic
             if (Frame == null || frame.Time < previousTime) Vehicles.Clear();       // first frame or restart
             else frameInterval = Mathf.Clamp(0.7f * frameInterval + 0.3f * (now - receivedAt), 0.06f, 1);
             if (Showcase != null && Showcase.Plan == null) Showcase.BuildStreet(frame.TrafficLights);
-            dayNight.Show(frame.Clock);
-            Vehicles.SetNight(dayNight.IsNight);
-            if (Showcase != null) Showcase.SetNight(dayNight.IsNight);
+            ShowLight(frame.Clock);
             Vehicles.Show(frame.Vehicles, Geo, progress);
             signals.Show(frame, Geo, Showcase);
             Sensors.Show(frame.FailedSensors);
             previousTime = frame.Time;
             receivedAt = now;
             Frame = frame;
+        }
+
+        void ShowLight(double clock)
+        {
+            dayNight.Show(clock);
+            Vehicles.SetNight(dayNight.IsNight);
+            if (Showcase != null) Showcase.SetNight(dayNight.IsNight);
+        }
+
+        /// <summary>Only the picture changes, so the server is not involved.</summary>
+        public void SetLight(DayNight.Lighting choice)
+        {
+            dayNight.Choice = choice;
+            if (Frame != null) ShowLight(Frame.Clock);
+        }
+
+        public void ShowJunction()
+        {
+            if (Showcase != null) cityCamera.LookAt(Showcase.Centre, 95, 20, 28);
+        }
+
+        public void ShowWholeCity()
+        {
+            if (Geo != null) cityCamera.Frame(Geo.Size);
         }
 
         void BuildCity(CityMap map)
@@ -137,7 +159,8 @@ namespace Traffic
             Transform ground = AddPart("Ground", cube, materials.Ground);
             ground.localScale = new Vector3(Geo.Size.x + 14000, 1, Geo.Size.y + 14000);      // up to the horizon
             ground.position = Vector3.down * 0.5f;
-            cityCamera.Frame(Geo.Size);
+            ShowWholeCity();
+            ShowJunction();         // the detailed junction first, when this city has it
         }
 
         Transform AddPart(string partName, Mesh mesh, Material material)

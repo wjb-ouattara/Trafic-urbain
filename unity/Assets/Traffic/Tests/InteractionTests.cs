@@ -82,6 +82,35 @@ namespace Traffic.Tests
         }
 
         [Test]
+        public void ZoomKeepsThePointUnderTheMouse()
+        {
+            var direction = new Vector3(0, -1, 1).normalized;
+            Vector3 target = new Vector3(20, 0, 10), point = CityCamera.GroundPoint(new Ray(target - direction * 100, new Vector3(0.3f, -1, 0.9f)), 1000);
+            Vector3 before = point - (target - direction * 100);
+            Vector3 after = point - (CityCamera.ZoomTarget(target, point, 0.5f) - direction * 50);
+            Assert.AreEqual(0, point.y, 1e-3f);
+            Assert.AreEqual(0, Vector3.Angle(before, after), 0.05f);
+        }
+
+        [Test]
+        public void GroundPointStopsNearTheHorizon()
+        {
+            Vector3 point = CityCamera.GroundPoint(new Ray(new Vector3(0, 50, 0), new Vector3(0, 0.1f, 1)), 400);
+            Assert.AreEqual(0, point.y);
+            Assert.Less(point.z, 401);
+        }
+
+        [Test]
+        public void ChosenLightDoesNotDependOnTheSimulation()
+        {
+            const double night = 1.75 * 3600;
+            Assert.Greater(DayNight.SunHeight(DayNight.LightClock(DayNight.Lighting.Day, night)), 45);
+            Assert.That(DayNight.SunHeight(DayNight.LightClock(DayNight.Lighting.Evening, night)), Is.InRange(3, 15));
+            Assert.Less(DayNight.SunHeight(DayNight.LightClock(DayNight.Lighting.Night, 12 * 3600)), 0);
+            Assert.AreEqual(night, DayNight.LightClock(DayNight.Lighting.Clock, night));
+        }
+
+        [Test]
         public void SensorsShowTheirFailure()
         {
             var root = new GameObject("Test");

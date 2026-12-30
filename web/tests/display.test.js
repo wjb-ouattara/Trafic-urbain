@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {describeState, formatClock, formatDuration} from "../src/format.js";
-import {flowColor, interpolateVehicles, overview, vehicleFootprint} from "../src/geometry.js";
+import {flowColor, interpolateVehicles, junctionView, overview, vehicleFootprint} from "../src/geometry.js";
+import {savedTheme} from "../src/theme.js";
 
 describe("map", () => {
   it("draws a vehicle behind its front bumper", () => {
@@ -25,12 +26,25 @@ describe("map", () => {
     expect(flowColor(-1, 210)).toEqual([74, 88, 101, 210]);
   });
 
+  it("opens on the main junction only when the city has it", () => {
+    expect(junctionView([[[-7.6297, 33.5856]]]).zoom).toBeGreaterThan(16);
+    expect(junctionView([[[2.35, 48.85]]])).toBeNull();
+  });
+
   it("shows the whole city", () => {
     const view = overview([{path: [[-7.65, 33.57], [-7.61, 33.6]]}], 1400);
     expect(view.longitude).toBeCloseTo(-7.63);
     expect(view.latitude).toBeCloseTo(33.585);
     expect(view.zoom).toBeGreaterThan(13);
     expect(view.zoom).toBeLessThan(16);
+  });
+});
+
+describe("theme", () => {
+  it("is light unless dark was chosen, even when the browser refuses storage", () => {
+    expect(savedTheme({getItem: () => null})).toBe("light");
+    expect(savedTheme({getItem: () => "dark"})).toBe("dark");
+    expect(savedTheme({getItem() { throw new Error("refused"); }})).toBe("light");
   });
 });
 

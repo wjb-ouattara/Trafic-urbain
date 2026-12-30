@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
@@ -12,7 +13,17 @@ namespace Traffic
         static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
 
         TrafficScene scene;
-        GUIStyle clockStyle, textStyle, centredStyle;
+        class ScreenButton
+        {
+            public string Row, Label;
+            public Func<bool> IsSelected;
+            public Action Press;
+        }
+
+        // drawn and clicked by hand: the buttons of OnGUI do not receive the mouse with the Input System
+        readonly List<ScreenButton> buttons = new List<ScreenButton>();
+        static readonly Color PanelColor = new Color(0.07f, 0.09f, 0.12f, 0.82f);       // readable by day and by night
+        GUIStyle clockStyle, textStyle, centredStyle, buttonStyle;
         string message;
         float messageEnd;
 
@@ -22,7 +33,9 @@ namespace Traffic
 
         static float Scale => Mathf.Max(1, Screen.height / 900f);
         static Rect StateArea => new Rect(16 * Scale, 16 * Scale, 330 * Scale, 190 * Scale);
-        static Rect KeysArea => new Rect(16 * Scale, Screen.height - 126 * Scale, 460 * Scale, 110 * Scale);
+        static Rect KeysArea => new Rect(16 * Scale, Screen.height - 148 * Scale, 460 * Scale, 132 * Scale);
+
+        static Rect ButtonsArea => new Rect(Screen.width - 566 * Scale, 16 * Scale, 550 * Scale, 82 * Scale);
 
         void Awake() => scene = GetComponent<TrafficScene>();
 
@@ -36,7 +49,59 @@ namespace Traffic
         public bool Covers(Vector2 mouse)
         {
             var point = new Vector2(mouse.x, Screen.height - mouse.y);
-            return StateArea.Contains(point) || KeysArea.Contains(point);
+            return StateArea.Contains(point) || KeysArea.Contains(point) || ButtonsArea.Contains(point);
+        }
+
+        /// <summary>Buttons with the same row title stand side by side, at the top right.</summary>
+        public void AddButton(string row, string label, Func<bool> isSelected, Action press) =>
+            buttons.Add(new ScreenButton { Row = row, Label = label, IsSelected = isSelected, Press = press });
+
+        /// <summary>Press the button under the mouse, if any.</summary>
+        public void Press(Vector2 mouse)
+        {
+            var point = new Vector2(mouse.x, Screen.height - mouse.y);
+            for (int i = 0; i < buttons.Count; i++)
+                if (ButtonPlace(i, out _).Contains(point))
+                {
+                    buttons[i].Press();
+                    return;
+                }
+        }
+
+        Rect ButtonPlace(int index, out int row)
+        {
+            row = 0;
+            int column = 0;
+            for (int i = 1; i <= index; i++)
+            {
+                bool sameRow = buttons[i].Row == buttons[i - 1].Row;
+                column = sameRow ? column + 1 : 0;
+                if (!sameRow) row++;
+            }
+            return new Rect(ButtonsArea.x + (74 + column * 118) * Scale, ButtonsArea.y + (8 + row * 36) * Scale, 112 * Scale, 30 * Scale);
+        }
+
+        void DrawButtons()
+        {
+            Fill(ButtonsArea, PanelColor);
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                Rect place = ButtonPlace(i, out int row);
+                if (i == 0 || buttons[i].Row != buttons[i - 1].Row)
+                    GUI.Label(new Rect(ButtonsArea.x + 10 * Scale, place.y + 4 * Scale, 64 * Scale, place.height), buttons[i].Row, textStyle);
+                bool selected = buttons[i].IsSelected();
+                Fill(place, selected ? new Color(1, 0.76f, 0.28f) : new Color(0.2f, 0.25f, 0.3f));
+                buttonStyle.normal.textColor = selected ? new Color(0.11f, 0.08f, 0.01f) : Color.white;
+                GUI.Label(place, buttons[i].Label, buttonStyle);
+            }
+        }
+
+        static void Fill(Rect place, Color color)
+        {
+            Color usual = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(place, Texture2D.whiteTexture);
+            GUI.color = usual;
         }
 
         public static string FormatClock(double seconds) =>
@@ -83,9 +148,9 @@ namespace Traffic
                 case CityCamera.View.Free:
                     return "Caméra libre    Échap : vue d'ensemble\nZQSD : voler    A et E : descendre, monter    Maj : plus vite\nClic droit maintenu : regarder" + actions;
                 case CityCamera.View.Follow:
-                    return "Suivi d'un véhicule    Échap : vue d'ensemble\nMolette : distance    F : caméra libre    C : carrefour détaillé" + actions;
+                    return "Suivi d'un véhicule    Échap ou glisser : quitter\nMolette : distance    F : caméra libre    C : carrefour" + actions;
                 default:
-                    return "Vue d'ensemble    F : caméra libre    C : carrefour détaillé\nZQSD ou flèches : se déplacer    A et E : tourner    Molette : zoom" + actions;
+                    return "Glisser (ou ZQSD) : se déplacer    Molette : zoom vers la souris\nGlisser avec le clic droit (ou A et E) : tourner\nC : carrefour    F : caméra libre    L : lumière" + actions;
             }
         }
 
@@ -96,6 +161,8 @@ namespace Traffic
             centredStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter };
             clockStyle.fontSize = Mathf.RoundToInt(30 * Scale);
             textStyle.fontSize = Mathf.RoundToInt(15 * Scale);
+            buttonStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
+            buttonStyle.fontSize = Mathf.RoundToInt(13 * Scale);
             centredStyle.fontSize = Mathf.RoundToInt(17 * Scale);
             centredStyle.normal.textColor = Color.white;
 
@@ -103,15 +170,19 @@ namespace Traffic
             string followed = scene.cityCamera.FollowedVehicle;
             if (followed != null && scene.Vehicles.TryGetState(followed, out string type, out float speed))
                 state += "\nSuivi : " + DescribeVehicle(type, speed);
+            clockStyle.normal.textColor = textStyle.normal.textColor = Color.white;
+            Fill(StateArea, PanelColor);
             GUILayout.BeginArea(StateArea, GUI.skin.box);
             GUILayout.Label(scene.Frame == null ? "--:--:--" : FormatClock(scene.Frame.Clock), clockStyle);
             GUILayout.Label(state, textStyle);
             GUILayout.EndArea();
 
+            Fill(KeysArea, PanelColor);
             GUILayout.BeginArea(KeysArea, GUI.skin.box);
             GUILayout.Label(DescribeKeys(scene.cityCamera.Mode), textStyle);
             GUILayout.EndArea();
 
+            DrawButtons();
             DrawCentred(Message, Screen.height - 110 * Scale);
             DrawCentred(Hint, Screen.height - 60 * Scale);
             GUI.Label(new Rect(Screen.width - 370 * Scale, Screen.height - 30 * Scale, 370 * Scale, 26 * Scale),
@@ -122,7 +193,9 @@ namespace Traffic
         {
             if (text == null) return;
             float width = centredStyle.CalcSize(new GUIContent(text)).x + 30 * Scale;
-            GUI.Box(new Rect((Screen.width - width) / 2 + 60 * Scale, top, width, 40 * Scale), text, centredStyle);
+            var place = new Rect((Screen.width - width) / 2 + 60 * Scale, top, width, 40 * Scale);
+            Fill(place, PanelColor);
+            GUI.Box(place, text, centredStyle);
         }
     }
 }
