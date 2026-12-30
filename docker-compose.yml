@@ -1,4 +1,4 @@
-# Message broker and database. The simulator works without them.
+# Message broker, database and dashboard. The simulator works without them.
 #   cp .env.example .env, choose the passwords, then: docker compose up -d
 name: urban-traffic
 
@@ -42,12 +42,43 @@ services:
       MYSQL_USER: traffic
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?copy .env.example to .env and choose the passwords}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?copy .env.example to .env and choose the passwords}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?add it to .env, see .env.example}
     volumes:
       - mysql-data:/var/lib/mysql
       - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - ./database/grafana_user.sh:/docker-entrypoint-initdb.d/grafana_user.sh:ro
     mem_limit: 768m
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u traffic -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  # Everything comes from the files of grafana/: nothing is kept in the container
+  grafana:
+    image: grafana/grafana:13.4.1
+    ports: ["127.0.0.1:3001:3000"]       # 3000 is used by another project
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?add it to .env, see .env.example}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?add it to .env, see .env.example}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"  # looking needs no login; only this computer can reach the page
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/traffic.json
+      GF_USERS_DEFAULT_THEME: light
+      GF_USERS_DEFAULT_LANGUAGE: fr-FR
+      GF_UNIFIED_ALERTING_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"      # nothing to download at start
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      mysql: {condition: service_healthy}
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3000/api/health"]
       interval: 10s
       timeout: 5s
       retries: 15

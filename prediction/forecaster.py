@@ -1,5 +1,7 @@
 """Live predictions for one run, without any network: messages in, predictions out."""
 import csv
+import math
+import re
 from pathlib import Path
 
 import lightgbm as lgb
@@ -9,10 +11,27 @@ import sumolib
 from .build_table import CITY_DIR, EVERY, FIRST_MINUTE, ROOT, nearest_sensors
 from .features import SensorHistory
 
+COMPASS = ["le nord", "le nord-est", "l'est", "le sud-est", "le sud", "le sud-ouest", "l'ouest", "le nord-ouest"]
 MODEL_DIR = ROOT / "data" / "model"
 LONGEST_RUN = 48 * 60          # minutes kept in memory
 SETTLE = (20, 25)              # minutes after a prediction when the real count is computed, then corrected: some
                                # measurements arrive up to 8 minutes late
+
+
+def road_names(net, sensors):
+    """{sensor: name for the screens, in French}. Two sensors never have the same name."""
+    names, used = {}, {}
+    for sensor in sensors:
+        edge = net.getEdge(sensor)
+        (x0, y0), (x1, y1) = edge.getShape()[0][:2], edge.getShape()[-1][:2]
+        heading = COMPASS[round(math.degrees(math.atan2(x1 - x0, y1 - y0)) / 45) % 8]
+        # the map gives the French name, then the Arabic one
+        street = re.split("[\u0600-\u06ff]", edge.getName() or "")[0].strip() or "Rue sans nom"
+        street = street.replace("Boulevard ", "Bd ").replace("Avenue ", "Av. ")
+        name = f"{street}, vers {heading}"
+        used[name] = used.get(name, 0) + 1
+        names[sensor] = name if used[name] == 1 else f"{name} ({used[name]})"
+    return names
 
 
 class Forecaster:
@@ -29,6 +48,7 @@ class Forecaster:
         net = sumolib.net.readNet(str(Path(city_dir) / "city.net.xml"))
         self.upstream, self.downstream = (nearest_sensors(net, self.sensors, step)
                                           for step in ("getIncoming", "getOutgoing"))
+        self.names = road_names(net, self.sensors)
         column = {sensor: i for i, sensor in enumerate(self.sensors)}
         self.usual, self.usual_city = {}, {}       # minute of the day -> per sensor (NaN = quiet road), whole city
         with open(Path(model_dir) / "usual_traffic.csv", encoding="utf-8") as lines:
@@ -39,6 +59,11 @@ class Forecaster:
                 self.usual.setdefault(minute, np.full(len(self.sensors), np.nan))[column[row["road"]]] = \
                     float(row["usual_next_15min"])
                 self.usual_city[minute] = float(row["usual_city_15min"])
+        self.usual_peak = {}                       # predicted roads only
+        for sensor, i in column.items():
+            counts = [usual[i] for usual in self.usual.values() if not np.isnan(usual[i])]
+            if counts:
+                self.usual_peak[sensor] = float(max(counts))
 
     def predict(self, history, minute):
         """{sensor: (predicted, usual)}; empty at a time of day the model has never seen."""

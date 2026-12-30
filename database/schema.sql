@@ -32,3 +32,10 @@ CREATE TABLE IF NOT EXISTS predictions (
     PRIMARY KEY (run, sensor, made_at),
     FOREIGN KEY (run) REFERENCES runs (run) ON DELETE CASCADE
 );
+
+-- The roads with a sensor, written again each time prediction.live starts
+CREATE TABLE IF NOT EXISTS roads (
+    sensor     VARCHAR(64) PRIMARY KEY,
+    name       VARCHAR(200) NOT NULL,         -- shown on the dashboard, in French, different for every road
+    usual_peak FLOAT NULL                     -- vehicles in 15 minutes at the busiest time; NULL = no prediction here
+);

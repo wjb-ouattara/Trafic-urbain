@@ -106,19 +106,19 @@ Then open `prediction/train_model.ipynb` in [Google Colab](https://colab.researc
 it asks for it (the explanations are in French). A CPU is enough. The inputs only use measurements that had already
 arrived, never the ground truth, and the score is computed on days the model has never seen.
 
-## Live predictions (Kafka, MySQL)
+## Live predictions (Kafka, MySQL, Grafana)
 
 Save `traffic_model.txt` and `usual_traffic.csv`, written by the notebook, in `data/model/`. Then, once:
 
 ```bash
-cp .env.example .env                                 # and choose the two passwords
+cp .env.example .env                                 # and choose the four passwords
 pip install -r prediction/requirements.txt
 ```
 
 And each time, with Docker running:
 
 ```bash
-docker compose up -d                                         # Kafka and MySQL
+docker compose up -d                                         # Kafka, MySQL and Grafana
 KAFKA=localhost:9092 PORT=8001 python -m simulator.server    # in one terminal
 python -m prediction.live                                    # in another one
 ```
@@ -128,12 +128,23 @@ every 5 minutes, for 70 busy roads. The model only knows days with the travel ha
 in a scenario), between 06:00 and 20:45: with the other scenarios it is much less reliable.
 
 ```
-simulator ─► Kafka (traffic.observations) ─► prediction.live ─► MySQL (runs, observations, predictions)
+simulator ─► Kafka (traffic.observations) ─► prediction.live ─► MySQL (runs, observations, predictions, roads) ─► Grafana
 ```
 
 The simulation never waits for Kafka and works without it. `prediction.live` can be stopped at any time: it continues
 where it was, without losing or doubling a measurement. The tables are described in `database/schema.sql`; MySQL is on
 port 3307, user `traffic`, database `traffic`.
+
+The dashboard is on http://localhost:3001, in French, without login: predicted, counted and usual vehicles of a road, error
+of the model, busiest roads in the next 15 minutes, delays and silent sensors. It only shows what the sensors saw, never
+the ground truth. The time is the simulated clock, always placed on 1 January 2000. Grafana reads MySQL with a user that
+cannot write, and everything comes from the files of `grafana/`: after changing one, run `docker compose restart grafana`.
+
+A database created before Grafana was added needs its read-only user, once:
+
+```bash
+docker compose exec mysql bash /docker-entrypoint-initdb.d/grafana_user.sh
+```
 
 ## Control centre (React)
 
@@ -221,6 +232,7 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `simulator/reference.py`: the same simulation without the accident
 - `simulator/compare.py`: traffic difference between two runs
 - `simulator/stream.py`: optional copy of the observations to Kafka
+- `grafana/`: connection and dashboard; `database/grafana_user.sh`: its read-only user
 - `prediction/live.py`: from Kafka to MySQL, with predictions; `prediction/forecaster.py`: the predictions themselves
 - `prediction/features.py`: what a model knows at a given time; `prediction/build_table.py`: the training table
 - `unity/Assets/Traffic/`: 3D view (`Scripts`), scene creation menu (`Editor`) and tests (`Tests`)

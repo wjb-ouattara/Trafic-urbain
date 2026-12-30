@@ -1,0 +1,1038 @@
+{
+  "uid": "traffic",
+  "title": "Trafic urbain : mesures et prévisions",
+  "description": "Lit MySQL et ne change rien. La vérité du terrain n'arrive jamais ici : tout vient des capteurs.",
+  "tags": [
+    "traffic"
+  ],
+  "timezone": "utc",
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "2000-01-01T07:00:00.000Z",
+    "to": "2000-01-01T10:00:00.000Z"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s"
+    ]
+  },
+  "schemaVersion": 41,
+  "version": 1,
+  "links": [
+    {
+      "title": "7 h à 10 h",
+      "type": "link",
+      "url": "/d/traffic?from=2000-01-01T07:00:00.000Z&to=2000-01-01T10:00:00.000Z&${run:queryparam}&${road:queryparam}",
+      "icon": "clock-nine",
+      "targetBlank": false,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "tooltip": ""
+    },
+    {
+      "title": "Toute la journée",
+      "type": "link",
+      "url": "/d/traffic?from=2000-01-01T06:00:00.000Z&to=2000-01-01T21:00:00.000Z&${run:queryparam}&${road:queryparam}",
+      "icon": "clock-nine",
+      "targetBlank": false,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "tooltip": ""
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "run",
+        "label": "Simulation",
+        "type": "query",
+        "datasource": {
+          "type": "mysql",
+          "uid": "traffic-mysql"
+        },
+        "query": "SELECT * FROM (SELECT 'La plus récente' AS __text, 'latest' AS __value UNION ALL SELECT __text, __value FROM (SELECT CONCAT(COALESCE(scenario, 'Simulation libre'), ', graine ', seed, ', lancée le ', DATE_FORMAT(created_at, '%d/%m à %H:%i')) AS __text, run AS __value FROM runs ORDER BY created_at DESC LIMIT 50) one) every",
+        "definition": "SELECT * FROM (SELECT 'La plus récente' AS __text, 'latest' AS __value UNION ALL SELECT __text, __value FROM (SELECT CONCAT(COALESCE(scenario, 'Simulation libre'), ', graine ', seed, ', lancée le ', DATE_FORMAT(created_at, '%d/%m à %H:%i')) AS __text, run AS __value FROM runs ORDER BY created_at DESC LIMIT 50) one) every",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "road",
+        "label": "Route",
+        "type": "query",
+        "datasource": {
+          "type": "mysql",
+          "uid": "traffic-mysql"
+        },
+        "query": "SELECT name AS __text, sensor AS __value FROM roads WHERE usual_peak IS NOT NULL ORDER BY usual_peak DESC",
+        "definition": "SELECT name AS __text, sensor AS __value FROM roads WHERE usual_peak IS NOT NULL ORDER BY usual_peak DESC",
+        "refresh": 1,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Heure simulée",
+      "description": "Heure de la ville dans la simulation, à la dernière mesure reçue.",
+      "datasource": {
+        "type": "mysql",
+        "uid": "traffic-mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "traffic-mysql"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT TIME_FORMAT(SEC_TO_TIME(MOD(r.start_time + MAX(o.arrived_at), 86400)), '%H:%i') AS heure FROM observations o JOIN runs r USING (run) WHERE o.run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring}) GROUP BY r.run, r.start_time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "pas encore"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Erreur : modèle",
+      "description": "Écart moyen entre la prévision et le nombre de véhicules compté ensuite, par route et par quart d'heure.",
+      "datasource": {
+        "type": "mysql",
+        "uid": "traffic-mysql"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "traffic-mysql"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT AVG(ABS(predicted - actual)) AS erreur FROM predictions WHERE run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring}) AND actual IS NOT NULL"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: véh.",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2a78d6",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "pas encore"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Erreur : habitude",
+      "description": "La même erreur si l'on annonçait simplement le nombre habituel à cette heure. Le modèle est utile s'il fait mieux.",
+      "datasource": {
+        "type": "mysql",
+        "uid": "traffic-mysql"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "traffic-mysql"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT AVG(ABS(`usual` - actual)) AS erreur FROM predictions WHERE run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring}) AND actual IS NOT NULL"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: véh.",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "pas encore"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Mesures reçues",
+      "description": "Part des mesures attendues qui sont arrivées. Les 10 dernières minutes ne comptent pas : des mesures peuvent encore arriver.",
+      "datasource": {
+        "type": "mysql",
+        "uid": "traffic-mysql"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "traffic-mysql"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT 100 * SUM(o.measured_at <= n.now - 600) / NULLIF((SELECT COUNT(*) FROM roads) * FLOOR((MAX(n.now) - 600) / 60), 0) AS part FROM observations o JOIN (SELECT MAX(arrived_at) AS now FROM observations WHERE run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring})) n WHERE o.run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "pas encore"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Capteurs muets",
+      "description": "Capteurs dont aucune mesure n'est arrivée depuis 10 minutes simulées.",
+      "datasource": {
+        "type": "mysql",
+        "uid": "traffic-mysql"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "traffic-mysql"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS muets FROM roads d LEFT JOIN (SELECT sensor, MAX(measured_at) AS seen FROM observations WHERE run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring}) GROUP BY sensor) o USING (sensor) JOIN (SELECT MAX(arrived_at) AS now FROM observations WHERE run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring})) n WHERE n.now > 600 AND COALESCE(o.seen, 0) < n.now - 600"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#d03b3b",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "pas encore"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Véhicules en 15 minutes : $road",
+      "description": "Chaque point compte les véhicules des 15 minutes qui le précèdent. La prévision a été faite 15 minutes avant : sa courbe est donc en avance sur le réel. « Réel » vient des capteurs.",
+      "datasource": {
+        "type": "mysql",
+        "uid": "traffic-mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 13,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "traffic-mysql"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT CAST('2000-01-01' AS DATETIME) + INTERVAL (r.start_time + p.made_at + 900) SECOND AS time, p.predicted AS `Prévu 15 min avant`, p.actual AS `Réel`, p.`usual` AS `D'habitude` FROM predictions p JOIN runs r USING (run) WHERE p.run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring}) AND p.sensor = ${road:sqlstring} ORDER BY p.made_at"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "axisGridShow": true
+          },
+          "noValue": "Pas encore de données",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Prévu 15 min avant"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#2a78d6"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Réel"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#eb6834"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "D'habitude"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a8a86"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Les plus chargées dans 15 minutes",
+      "description": "Les 10 routes les plus chargées pendant les 15 prochaines minutes, selon la dernière prévision. L'écart compare la prévision au nombre habituel à cette heure.",
+      "datasource": {
+        "type": "mysql",
+        "uid": "traffic-mysql"
+      },
+      "gridPos": {
+        "x": 13,
+        "y": 4,
+        "w": 11,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "traffic-mysql"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT COALESCE(d.name, p.sensor) AS `Route`, p.predicted AS `Prévu`, p.`usual` AS `D'habitude`, 100 * (p.predicted / NULLIF(p.`usual`, 0) - 1) AS `Écart` FROM predictions p LEFT JOIN roads d USING (sensor) WHERE p.run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring}) AND p.made_at = (SELECT MAX(made_at) FROM predictions WHERE run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring})) ORDER BY p.predicted DESC LIMIT 10"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "custom": {
+            "align": "auto"
+          },
+          "noValue": "La première prévision arrive après 30 minutes simulées"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Route"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 230
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Écart"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Prévu"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "D'habitude"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Erreur moyenne au fil du temps",
+      "description": "Moyenne sur toutes les routes prévues. Plus c'est bas, mieux c'est.",
+      "datasource": {
+        "type": "mysql",
+        "uid": "traffic-mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "traffic-mysql"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT CAST('2000-01-01' AS DATETIME) + INTERVAL (r.start_time + p.made_at + 900) SECOND AS time, AVG(ABS(p.predicted - p.actual)) AS `Modèle`, AVG(ABS(p.`usual` - p.actual)) AS `Comme d'habitude` FROM predictions p JOIN runs r USING (run) WHERE p.run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring}) AND p.actual IS NOT NULL GROUP BY r.start_time, p.made_at ORDER BY p.made_at"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: véh.",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "axisGridShow": true
+          },
+          "noValue": "Pas encore de données",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Modèle"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#2a78d6"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Comme d'habitude"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a8a86"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Véhicules mesurés",
+      "description": "Sur la route choisie. Véhicules par minute, en moyenne sur 5 minutes.",
+      "datasource": {
+        "type": "mysql",
+        "uid": "traffic-mysql"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 14,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "traffic-mysql"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT CAST('2000-01-01' AS DATETIME) + INTERVAL (r.start_time + CEILING(o.measured_at / 300) * 300) SECOND AS time, AVG(o.vehicles) AS `Véhicules par minute` FROM observations o JOIN runs r USING (run) WHERE o.run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring}) AND o.sensor = ${road:sqlstring} GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "axisGridShow": true
+          },
+          "noValue": "Pas encore de données",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Véhicules par minute"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#eb6834"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Vitesse mesurée",
+      "description": "Sur la route choisie. Vitesse moyenne des véhicules passés sur le capteur, par tranche de 5 minutes.",
+      "datasource": {
+        "type": "mysql",
+        "uid": "traffic-mysql"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 14,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "traffic-mysql"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT CAST('2000-01-01' AS DATETIME) + INTERVAL (r.start_time + CEILING(o.measured_at / 300) * 300) SECOND AS time, SUM(o.speed_kmh * o.vehicles) / NULLIF(SUM(IF(o.speed_kmh IS NULL, 0, o.vehicles)), 0) AS `Vitesse` FROM observations o JOIN runs r USING (run) WHERE o.run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring}) AND o.sensor = ${road:sqlstring} GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: km/h",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "axisGridShow": true
+          },
+          "noValue": "Pas encore de données",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Vitesse"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#eb6834"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Retard des mesures",
+      "description": "Temps entre la mesure et son arrivée, en moyenne et pour la plus lente. Un modèle ne peut utiliser que ce qui est déjà arrivé.",
+      "datasource": {
+        "type": "mysql",
+        "uid": "traffic-mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "traffic-mysql"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT CAST('2000-01-01' AS DATETIME) + INTERVAL (r.start_time + CEILING(o.measured_at / 300) * 300) SECOND AS time, AVG(o.arrived_at - o.measured_at) AS `Moyenne`, MAX(o.arrived_at - o.measured_at) AS `La plus lente` FROM observations o JOIN runs r USING (run) WHERE o.run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring}) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "axisGridShow": true
+          },
+          "noValue": "Pas encore de données",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Moyenne"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#2a78d6"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "La plus lente"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a8a86"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Capteurs muets depuis 10 minutes",
+      "description": "Mets un capteur en panne dans la page web ou dans la vue 3D : il apparaît ici 10 minutes simulées plus tard.",
+      "datasource": {
+        "type": "mysql",
+        "uid": "traffic-mysql"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "traffic-mysql"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT d.name AS `Route`, IF(o.seen IS NULL, 'jamais', TIME_FORMAT(SEC_TO_TIME(MOD(r.start_time + o.seen, 86400)), '%H:%i')) AS `Dernière mesure` FROM roads d LEFT JOIN (SELECT sensor, MAX(measured_at) AS seen FROM observations WHERE run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring}) GROUP BY sensor) o USING (sensor) JOIN (SELECT MAX(arrived_at) AS now FROM observations WHERE run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring})) n JOIN runs r ON r.run = IF(${run:sqlstring} = 'latest', (SELECT run FROM runs ORDER BY created_at DESC, run DESC LIMIT 1), ${run:sqlstring}) WHERE n.now > 600 AND COALESCE(o.seen, 0) < n.now - 600 ORDER BY d.name"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Aucun : tous les capteurs répondent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    }
+  ]
+}

@@ -9,6 +9,7 @@ It can be stopped and started again at any time: it continues where it was, with
 import json
 import os
 import time
+import warnings
 
 import pymysql
 from confluent_kafka import Consumer, KafkaException
@@ -18,12 +19,14 @@ from simulator.stream import TOPIC
 from .build_table import ROOT
 from .forecaster import Forecaster, LiveRun
 
+SCHEMA = ROOT / "database" / "schema.sql"
 BATCH, WAIT = 1000, 0.5       # messages at most, seconds at most
 INSERT_RUN = "INSERT IGNORE INTO runs (run, scenario, seed, start_time) VALUES (%s, %s, %s, %s)"
 INSERT_OBSERVATION = ("INSERT IGNORE INTO observations (run, sensor, measured_at, arrived_at, vehicles, speed_kmh, "
                       "occupancy_pct) VALUES (%s, %s, %s, %s, %s, %s, %s)")
 INSERT_PREDICTION = ("INSERT IGNORE INTO predictions (run, sensor, made_at, predicted, `usual`) "
                      "VALUES (%s, %s, %s, %s, %s)")
+INSERT_ROAD = "INSERT INTO roads (sensor, name, usual_peak) VALUES (%s, %s, %s)"
 SET_ACTUAL = "UPDATE predictions SET actual = %s WHERE run = %s AND sensor = %s AND made_at = %s"
 
 
@@ -41,6 +44,20 @@ def settings():
 def connect_database(options):
     return pymysql.connect(host=options.get("MYSQL_HOST", "127.0.0.1"), port=int(options.get("MYSQL_PORT", 3307)),
                            user="traffic", password=options.get("MYSQL_PASSWORD", ""), database="traffic")
+
+
+def prepare_database(database, forecaster):
+    """Create the tables that do not exist yet, and describe the roads for the dashboard."""
+    with database.cursor() as cursor:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")            # "table already exists"
+            for statement in SCHEMA.read_text(encoding="utf-8").split(";\n"):
+                if statement.strip():
+                    cursor.execute(statement)
+        cursor.execute("DELETE FROM roads")
+        cursor.executemany(INSERT_ROAD, [(sensor, name, forecaster.usual_peak.get(sensor))
+                                         for sensor, name in forecaster.names.items()])
+    database.commit()
 
 
 class LivePredictions:
@@ -114,7 +131,10 @@ def main():
                 continue
             while True:           # MySQL away: keep the batch and try again, Kafka keeps the rest
                 try:
-                    live = live or LivePredictions(connect_database(options), forecaster)
+                    if not live:
+                        database = connect_database(options)
+                        prepare_database(database, forecaster)
+                        live = LivePredictions(database, forecaster)
                     observations, predictions = live.handle(values)
                     break
                 except (pymysql.err.OperationalError, pymysql.err.InterfaceError) as error:

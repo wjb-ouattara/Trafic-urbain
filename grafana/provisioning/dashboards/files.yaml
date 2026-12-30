@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: files
+    type: file
+    allowUiUpdates: false              # the dashboard is the file: change the file, not the page
+    options:
+      path: /etc/grafana/dashboards

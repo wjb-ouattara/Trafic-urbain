@@ -1,0 +1,15 @@
+apiVersion: 1
+datasources:
+  - name: Traffic
+    uid: traffic-mysql
+    type: mysql
+    url: mysql:3306
+    user: grafana                      # read only, see database/grafana_user.sh
+    jsonData:
+      database: traffic
+      maxOpenConns: 5
+      maxIdleConns: 5
+    secureJsonData:
+      password: $GRAFANA_DB_PASSWORD
+    isDefault: true
+    editable: false
