@@ -1,5 +1,7 @@
 # Urban traffic simulator and data generator
 
+[![Tests](https://github.com/wjb-ouattara/Trafic-urbain/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/wjb-ouattara/Trafic-urbain/actions/workflows/tests.yml)
+
 SUMO moves the vehicles, a React page and a Unity view show the city in 3D, and simulated sensors write the data.
 
 ## Quick start
@@ -282,7 +284,11 @@ python -m pytest             # simulator, scenarios, server and data format
 cd web && npm test           # web page
 ```
 
-They run on a small town built in a temporary folder: your city and your data are not touched.
+They run on a small town built in a temporary folder: your city and your data are not touched. Two of them are skipped when their
+tools are missing: the queries of Grafana (MySQL) and the Spark summary (its Docker image).
+
+GitHub runs all of them after each push (`.github/workflows/tests.yml`), on empty machines: the Python tests with a temporary
+MySQL, the web page, and both Docker images. No test may be skipped there. The Unity tests are not included: they need the editor.
 
 ## Output files (`data/runs/<date>-seed<N>/`)
 
