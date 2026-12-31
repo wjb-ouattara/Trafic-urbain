@@ -44,8 +44,8 @@
 
 ## Questions probables
 
-- **Pourquoi pas de prévisions pendant l'accident ?** Ce scénario utilise d'autres trajets que ceux que le modèle a appris. Il y est
-  beaucoup moins fiable : je préfère le dire que montrer de mauvais chiffres.
+- **Et les prévisions pendant l'accident ?** Elles arrivent 3 minutes après le clic, mais ce scénario utilise d'autres trajets que ceux que le
+  modèle a appris : il y est beaucoup moins fiable. Je préfère le dire que commenter ces chiffres.
 - **Le modèle triche-t-il ?** Non. Il ne voit que les mesures déjà arrivées, jamais l'état réel de la ville. Il est jugé sur des journées
   qu'il n'a jamais vues.
 - **Pourquoi Kafka ?** Le simulateur n'attend jamais la base. Si la prédiction s'arrête, elle reprend où elle en était, sans perte.
