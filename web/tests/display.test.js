@@ -1,15 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {describeState, formatClock, formatDate, formatDuration, formatMemory, plural} from "../src/format.js";
 import {axisTop, compareText, formatWait, groupAccidents, linePath, nearestRow} from "../src/junction.js";
-import {savedTheme} from "../src/theme.js";
-
-describe("theme", () => {
-  it("is light unless dark was chosen, even when the browser refuses storage", () => {
-    expect(savedTheme({getItem: () => null})).toBe("light");
-    expect(savedTheme({getItem: () => "dark"})).toBe("dark");
-    expect(savedTheme({getItem() { throw new Error("refused"); }})).toBe("light");
-  });
-});
 
 describe("texts", () => {
   it("formats times", () => {

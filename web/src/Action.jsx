@@ -1,6 +1,6 @@
 import {useEffect, useRef} from "react";
 import {actionTitle, resultText, stepText, warnings} from "./actions.js";
-import {Badge} from "./Overview.jsx";
+import {Badge} from "./Parts.jsx";
 
 export function ActionDialog({action, service, state, onConfirm, onCancel}) {
   const dialog = useRef(null);

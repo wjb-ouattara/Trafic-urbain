@@ -154,3 +154,12 @@ export function conclusion(state, list = alerts(state)) {
   if (live === 5) return {level: "running", text: "Toute la chaîne fonctionne"};
   return on(simulator) ? {level: "running", text: "La simulation tourne seule"} : {level: "stopped", text: "La démo est arrêtée"};
 }
+
+/** The next useful thing to do, under the big buttons. link: page of this site. */
+export function nextStep({services}) {
+  const s = services.simulator.figures;
+  if (!on(services.simulator) || !s) return {title: "Prêt à démarrer", text: "« Mode Démo » lance la simulation, les prévisions et la vue 3D."};
+  if (s.finished) return {title: "Scénario terminé", text: "Relance une démonstration depuis la page Simulation.", link: "#simulation"};
+  if (s.paused) return {title: "Prêt à lancer la simulation", text: "Elle attend en pause : page Simulation, bouton Reprendre.", link: "#simulation"};
+  return {title: "La simulation est en route", text: `${s.scenario ?? "Simulation libre"}${s.clock != null ? `, il est ${clock(s.clock)} dans la ville` : ""}.`, link: "#simulation"};
+}

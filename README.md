@@ -281,12 +281,16 @@ Docker or Kafka is stopped. It also starts and stops the services, one action at
 
 | Tab | Content |
 |---|---|
-| Vue d'ensemble | The three modes; what needs attention, in one sentence each; the path of a measurement; the latest result of each learning tool |
+| Vue d'ensemble | State, processor and memory of the services, what needs attention, the three modes, recent events, the latest result of each learning tool |
 | Services | State, processor, memory, figures and recent errors of each service, with its buttons; Airflow chain, Spark and DVC on demand |
 | Simulation | Time, scenarios, demand, figures of the main junction |
+| Flux de données | The path of a measurement, the errors of the predictions, the learning tools |
+| Événements | What needs attention, the changes seen, dated results and errors |
 
 - Pandera, Evidently, DVC and Spark work, then stop: the page gives their latest result and its date, never "running".
 - The figures of a service that is stopped are not shown, except the last known result of Airflow and Jenkins.
+- The curves and the changes are what the page has seen since it was opened (`web/src/history.js`): no history is kept elsewhere.
+- Logos of the tools: [Simple Icons](https://simpleicons.org) (CC0). The night picture is the 3D view of this project, with light trails added.
 - Nothing is read when no page is open. With a page open, it uses about 3 % of one core and 70 MB.
 - Recent errors are the lines marked as errors in the logs of the last 30 minutes. Passwords of `.env` are replaced by `***`.
 - The page is only reachable from this computer, and the simulator refuses the commands of a page that comes from another site.

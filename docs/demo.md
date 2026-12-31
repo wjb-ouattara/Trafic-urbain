@@ -15,21 +15,21 @@
 
 ## Le déroulé
 
-Les diapositives suivent le plan du rapport. Le texte à dire est dans leurs notes. Les temps sont ceux du chronomètre, qui part au clic sur **Reprendre**.
+Le texte à dire est dans les notes des diapositives. Les temps sont ceux du chronomètre, qui part au clic sur **Reprendre**. Le numéro de chaque diapositive est en bas à droite.
 
 | Temps | Partie | Diapositives |
 |---|---|---|
-| 0:00 | Introduction | couverture, question (0:20), plan (0:45) |
-| 1:00 | 1. La ville et ses capteurs | le quartier, les capteurs (1:25), la vérité séparée (1:55) |
-| 2:25 | 2. La méthode et sa mise en service | LightGBM, le trajet d'une mesure (3:05), Kafka (3:35), MySQL (4:15), la boucle du modèle (4:45), Airflow (5:05), Pandera et Evidently (5:25), DVC (5:40), Jenkins (5:50), GitHub Actions (5:55), Spark (6:05) |
-| 6:25 | 3. Les résultats | la précision, l'effet d'un accident (6:55), la panne de Kafka (7:35) |
-| 8:05 | 4. La plateforme | les outils, Docker (8:25), le centre de contrôle (8:35), Grafana (8:45) |
-| **9:00** | **4. La plateforme, en direct** | **la démonstration ci-dessous, 5 min 30** |
-| 14:30 | Conclusion | les limites, puis de vrais capteurs (14:45) |
+| 0:00 | Introduction | 1 couverture, 2 question (0:20), 3 plan (0:45) |
+| 1:00 | La ville et ses capteurs | 4 quartier, 5 capteurs (1:25), 6 vérité séparée (1:55) |
+| 2:25 | La méthode et sa mise en service | 7 Docker, 8 LightGBM (2:40), 9 trajet d'une mesure (3:20), 10 Kafka (4:05), 11 Spark (4:45), 12 MySQL (5:05), 13 Airflow (5:35), 14 Pandera et Evidently (6:05), 15 DVC (6:20), 16 Jenkins (6:35), 17 GitHub Actions (6:45) |
+| 6:55 | Les résultats | 18 précision, 19 effet d'un accident (7:25), 20 panne de Kafka (8:05) |
+| 8:35 | La plateforme | 21 centre de contrôle, 22 Grafana (8:45) |
+| **9:00** | **La plateforme, en direct** | **23 : la démonstration ci-dessous, 5 min 30** |
+| 14:30 | Conclusion | 24 limites, 25 de vrais capteurs (14:45) |
 
 **Juste avant de parler** : page web, onglet **Simulation**, cliquer sur **Reprendre** (ou **Démarrer** dans la vue 3D, puis **Réduire**), et revenir aux diapositives. La matinée avance pendant les 9 premières minutes : il est environ 8 h 30 dans la ville quand la démonstration commence.
 
-**En retard ?** Passer vite sur DVC, Jenkins et GitHub Actions. La partie 2 compte 11 diapositives en 4 minutes.
+**En retard ?** Passer vite sur DVC, Jenkins et GitHub Actions. Les diapositives 7 à 17 passent en 4 minutes 30.
 
 ### La démonstration, de 9:00 à 14:30
 
@@ -44,7 +44,7 @@ Les diapositives suivent le plan du rapport. Le texte à dire est dans leurs not
 
 **Si l'on clique plus tôt ou plus tard sur Accident**, tout se décale : l'accident arrive 1 minute après le clic, les chiffres se lisent entre 2 min 30 et 3 minutes après, et l'accident est dégagé 3 minutes après.
 
-**Si la démonstration bloque** : le dire, revenir aux diapositives et passer aux limites. L'effet de l'accident a déjà été montré à 6:55.
+**Si la démonstration bloque** : le dire, revenir aux diapositives et passer aux limites. L'effet de l'accident a déjà été montré, diapositive 19.
 
 ### Seulement si le jury le demande
 

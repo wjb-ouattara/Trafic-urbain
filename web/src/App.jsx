@@ -1,18 +1,27 @@
 import {useEffect, useRef, useState} from "react";
 import {ActionDialog, JobBar} from "./Action.jsx";
-import {Overview} from "./Overview.jsx";
 import {needsConfirmation} from "./actions.js";
+import city from "./city.jpg";
+import {Events} from "./Events.jsx";
+import {Flow} from "./Flow.jsx";
+import {record, savedHistory, saveHistory} from "./history.js";
+import {Icon, Skyline} from "./Icons.jsx";
+import {Overview} from "./Overview.jsx";
 import {Services} from "./Services.jsx";
 import {Simulation} from "./Simulation.jsx";
-import {applyTheme, savedTheme} from "./theme.js";
 
 const PERIOD = 2000;
-const PAGES = [["", "Vue d'ensemble"], ["services", "Services"], ["simulation", "Simulation"]];
-const currentPage = () => PAGES.find(([id]) => id === location.hash.slice(1))?.[0] ?? "";
+const PAGES = [["", "Vue d'ensemble", "home"], ["services", "Services", "services"], ["simulation", "Simulation", "simulation"], ["flux", "Flux de données", "flow"], ["evenements", "Événements", "events"]];
+/** "#services/kafka": the page, then what to show in it. */
+const currentPage = () => {
+  const [id, detail] = location.hash.slice(1).split("/");
+  return PAGES.some(([known]) => known === id) ? {id, detail} : {id: ""};
+};
 
 /** State of all the services, read every 2 seconds. Null until the first answer, and when the control centre is stopped. */
 function useServices() {
   const [state, setState] = useState(null), [lost, setLost] = useState(false);
+  const [history, setHistory] = useState(() => savedHistory(Date.now()));
   const again = useRef(() => {});
   useEffect(() => {
     let timer, closed = false;
@@ -27,6 +36,7 @@ function useServices() {
       clearTimeout(timer);
       setState(answer);
       setLost(!answer);
+      if (answer) setHistory(before => record(before, answer, Date.now()));
       timer = setTimeout(read, PERIOD);
     };
     again.current = read;
@@ -36,17 +46,16 @@ function useServices() {
       clearTimeout(timer);
     };
   }, []);
-  return [state, lost, again];
+  useEffect(() => saveHistory(history), [history]);
+  return {state, lost, again, history};
 }
 
 export function App() {
-  const [state, lost, again] = useServices();
+  const {state, lost, again, history} = useServices();
   const [asked, setAsked] = useState(null);                // {action, service}, until it is confirmed or forgotten
   const [refused, setRefused] = useState(null), [seen, setSeen] = useState(null);     // job whose result was closed
   const [page, setPage] = useState(currentPage);
-  const [theme, setTheme] = useState(savedTheme);
   const [simulator, setSimulator] = useState(null);        // kept: the simulation page must not restart with each reading
-  useEffect(() => applyTheme(theme), [theme]);
   useEffect(() => { if (state) setSimulator(state.simulator_address); }, [state]);
   useEffect(() => {
     const change = () => setPage(currentPage());
@@ -70,21 +79,45 @@ export function App() {
   if (state && old.current === undefined) old.current = state.job && state.job.state !== "running" ? state.job.started : null;
   const job = state?.job, busy = job?.state === "running";
 
+  const props = {state, ask, busy, history};
+  const view = {
+    "": () => <Overview {...props} refresh={() => again.current()} readAt={history.samples.at(-1)?.t} />,
+    services: () => <Services {...props} chosen={page.detail} />, flux: () => <Flow {...props} />, evenements: () => <Events {...props} />,
+  }[page.id];
+
   return <>
-    <header className="top">
-      <div className="brand">Trafic urbain<small>Casablanca, centre de contrôle</small></div>
-      <nav>{PAGES.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={page === id ? "page" : undefined}>{label}</a>)}</nav>
-      <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "Thème clair" : "Thème sombre"}</button>
-    </header>
-    <main>
-      {refused && <section className="card job failed" role="alert"><p>{refused}</p><button onClick={() => setRefused(null)}>Fermer</button></section>}
-      {job && job.started !== seen && job.started !== old.current && <JobBar job={job} onClose={() => setSeen(job.started)} />}
-      {lost && <section className="card empty"><h2>Le centre de contrôle ne répond plus</h2><p>Lance start_demo.bat. La simulation, elle, n'est pas touchée.</p></section>}
-      {page === "simulation" ? simulator && <Simulation simulator={simulator} />
-        : state ? page === "services" ? <Services state={state} ask={ask} busy={busy} /> : <Overview state={state} ask={ask} busy={busy} />
-          : !lost && <section className="card empty"><p>Lecture des services…</p></section>}
-    </main>
+    <aside className="side">
+      <div className="brand"><Skyline /><b>Plateforme intelligente<br />de trafic urbain</b><small>Simuler • Prévoir • Décider</small></div>
+      <nav>{PAGES.map(([id, label, icon]) => <a key={id} href={`#${id}`} title={label} aria-current={page.id === id ? "page" : undefined}><Icon name={icon} size={26} /><span>{label}</span></a>)}</nav>
+      <div className="side-foot"><div className="city" style={{backgroundImage: `url(${city})`}} /><p>Ville intelligente.<br />Meilleures décisions.</p></div>
+    </aside>
+    <div className="content">
+      <header className="top">
+        <span className="pulse"><Icon name="pulse" size={58} /></span>
+        <div className="top-title"><h1>Centre de contrôle</h1><p>Supervision et gestion de la plateforme de simulation</p></div>
+        <span className="environment"><i aria-hidden="true" />Environnement : Casablanca</span>
+        <Connection state={state} lost={lost} />
+        <span className="avatar" title="wjb-ouattara">WJ</span>
+      </header>
+      <main>
+        {refused && <section className="card job failed" role="alert"><p>{refused}</p><button onClick={() => setRefused(null)}>Fermer</button></section>}
+        {job && job.started !== seen && job.started !== old.current && <JobBar job={job} onClose={() => setSeen(job.started)} />}
+        {lost && <section className="card empty"><h2>Le centre de contrôle ne répond plus</h2><p>Lance start_demo.bat. La simulation, elle, n'est pas touchée.</p></section>}
+        {page.id === "simulation" ? simulator && <Simulation simulator={simulator} />
+          : state ? view() : !lost && <section className="card empty"><p>Lecture des services…</p></section>}
+      </main>
+      <footer className="muted">© contributeurs OpenStreetMap, simulation SUMO</footer>
+    </div>
     {asked && <ActionDialog {...asked} state={state} onConfirm={() => launch(asked.action, asked.service)} onCancel={() => setAsked(null)} />}
-    <footer className="muted">© contributeurs OpenStreetMap, simulation SUMO</footer>
   </>;
+}
+
+function Connection({state, lost}) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <div className={`connection ${lost ? "problem" : state ? "running" : "unknown"}`}><i aria-hidden="true" /><div><b>{lost ? "Déconnecté" : state ? "Connecté" : "Connexion…"}</b>
+    <small>{now.toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"})} • {now.toLocaleTimeString("fr-FR")}</small></div></div>;
 }
