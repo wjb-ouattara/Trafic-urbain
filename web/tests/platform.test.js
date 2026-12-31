@@ -40,6 +40,20 @@ describe("alerts", () => {
     expect(conclusion(state)).toEqual({level: "problem", text: "1 problème"});
   });
 
+  it("says that a training is running", () => {
+    const state = healthy();
+    state.services.simulator = {state: "stopped", errors: [], figures: null};
+    Object.assign(state.services.airflow, {state: "running"});
+    state.services.airflow.figures.state = "running";
+    expect(conclusion(state).text).toBe("Un entraînement est en cours");
+  });
+
+  it("does not complain once Kafka is back during a pause", () => {
+    const state = healthy();
+    Object.assign(state.services.simulator.figures, {paused: true, kafka: "unreachable", kafka_waiting: 0});
+    expect(alerts(state)).toEqual([]);
+  });
+
   it("notices a stopped prediction or database, and a simulator without Kafka", () => {
     let state = healthy();
     state.services.prediction.state = "stopped";
@@ -109,5 +123,6 @@ it("only opens the page of a service that runs, and asks the simulator for no ma
   const cards = serviceCards(healthy());
   expect(cards.find(c => c.id === "grafana").link).toContain(":3001");
   expect(cards.find(c => c.id === "airflow").link).toBeNull();
+  expect(cards.find(c => c.id === "view").state).toBe("running");
   expect(socketAddress("http://localhost:8001")).toBe("ws://localhost:8001/ws?client=react&view=summary");
 });

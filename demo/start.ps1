@@ -2,8 +2,6 @@
 # Without Docker, the city and the accident still work: only the predictions are missing.
 . (Join-Path $PSScriptRoot 'common.ps1')
 $Host.UI.RawUI.WindowTitle = 'Démo du trafic urbain'
-$Scenario = 'scenarios/morning_demo.yaml'    # the first predictions come after 30 simulated minutes: 3 minutes
-$Speed = 10
 
 function Get-Status {
     try { return Invoke-RestMethod "http://localhost:$Port/api/status" -TimeoutSec 3 } catch { return $null }
@@ -70,7 +68,7 @@ else { $predictions = $true }
 if ($status) { Write-Step 'Le simulateur tourne déjà : la simulation en cours continue.' }
 else {
     Write-Step 'Simulateur...'
-    $settings = "PORT=$Port SCENARIO=$Scenario SPEED=$Speed PAUSED=1"
+    $settings = "PORT=$Port"
     if ($predictions) { $settings += ' KAFKA=localhost:9092' }
     Start-Module 'simulator.server' 'Simulateur' $settings
     $limit = (Get-Date).AddSeconds(120)
@@ -94,14 +92,7 @@ if ((Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue).BatteryStatus 
 
 Write-Step 'Ouverture des écrans...'
 if ($predictions) { Start-Process 'http://localhost:3001/d/traffic' }
-if (Get-Process Traffic -ErrorAction SilentlyContinue) { Write-Step 'La vue 3D est déjà ouverte.' }
-elseif (Test-Path $Program) {
-    # a window without border, as large as the screen: it stays in place when another window comes in front
-    $screen = Get-CimInstance Win32_VideoController | Where-Object CurrentHorizontalResolution | Select-Object -First 1
-    $size = "-screen-width $($screen.CurrentHorizontalResolution) -screen-height $($screen.CurrentVerticalResolution)"
-    Start-Process $Program -ArgumentList "-screen-fullscreen 0 -popupwindow $(if ($screen) { $size })"
-}
-else { Write-Problem "la vue 3D n'est pas construite. Dans Unity : menu Traffic, puis Build Application." }
+& (Join-Path $PSScriptRoot 'view.ps1')
 
 if ($status) { Write-Host "`nLa démo est prête." -ForegroundColor Green }
 else { Write-Host "`nLa démo est prête, en pause. Cliquez sur Reprendre dans la page web, onglet Simulation, pour la lancer." -ForegroundColor Green }

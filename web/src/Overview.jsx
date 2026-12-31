@@ -1,4 +1,5 @@
 import {formatError, formatMemory, formatNumber} from "./format.js";
+import {modes} from "./actions.js";
 import {alerts, conclusion, learningPath, livePath, STATES} from "./platform.js";
 
 /** Icon and word together: the colour is never alone. */
@@ -6,13 +7,14 @@ export const Badge = ({state, label}) => <span className={`badge ${state}`}><i a
 
 const ALERT_ICONS = {problem: "▲", warning: "▲", info: "i"};
 
-export function Overview({state}) {
+export function Overview({state, ask, busy}) {
   const list = alerts(state), verdict = conclusion(state, list);
   const {machine, services} = state, m = services.mysql.figures, flowing = services.kafka.figures?.per_minute > 0;
   return <>
     <section className={`card verdict ${verdict.level}`}>
       <div className="verdict-text"><i aria-hidden="true">{STATES[verdict.level].icon}</i><h1>{verdict.text}</h1></div>
       <ul className="alerts">{list.map(({level, text}) => <li key={text} className={level}><i aria-hidden="true">{ALERT_ICONS[level]}</i>{text}</li>)}</ul>
+      <div className="modes">{modes.map(({action, label, about}) => <button key={action} disabled={busy} onClick={() => ask(action)}><b>{label}</b><small>{about}</small></button>)}</div>
     </section>
     <Path title="En direct" about="Le chemin d'une mesure, du capteur à l'écran" nodes={livePath(state)} flowing={flowing} />
     <section className="tiles">

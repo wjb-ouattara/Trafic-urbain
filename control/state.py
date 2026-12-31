@@ -3,21 +3,25 @@ import threading
 import time
 
 from . import readers
+from .actions import Actions
 
 AWAKE = 20                   # seconds without anybody looking before the readings stop
 UNKNOWN = {"state": "unknown"}
 
 
 class Reading:
-    def __init__(self, function, period, needs=None):
+    def __init__(self, function, period, needs=None, patience=0):
         self.function, self.period, self.needs = function, period, needs       # needs: the container it talks to
+        self.patience, self.failures = patience, 0        # failures in a row that are not worth a word
         self.value, self.problem, self.at = None, None, None
 
     def read(self):
         try:
-            self.value, self.problem = self.function(), None
+            self.value, self.problem, self.failures = self.function(), None, 0
         except Exception as error:           # whatever happens to a service, the page must be able to say it
-            self.value, self.problem = None, readers.hide_passwords(f"{type(error).__name__}: {error}")[:300]
+            self.failures += 1
+            if self.failures > self.patience:
+                self.value, self.problem = None, readers.hide_passwords(f"{type(error).__name__}: {error}")[:300]
         self.at = time.monotonic()
 
     def forget(self):
@@ -30,7 +34,8 @@ class Reading:
 
 class Platform:
     def __init__(self):
-        containers = readers.Containers()
+        containers, airflow = readers.Containers(), readers.Airflow()
+        self.actions = Actions(airflow)
         self.readings = {
             "containers": Reading(containers, 3),
             "errors": Reading(lambda: readers.container_errors(containers.ids), 10),
@@ -39,10 +44,11 @@ class Platform:
             "simulator": Reading(readers.simulator, 2),
             "kafka": Reading(readers.Kafka(), 3, "kafka"),
             "mysql": Reading(readers.mysql, 5, "mysql"),
-            "airflow": Reading(readers.Airflow(), 5, "airflow"),
+            "airflow": Reading(airflow, 5, "airflow", patience=3),      # very slow during its first minute
             "jenkins": Reading(readers.jenkins, 15, "jenkins"),
             "results": Reading(readers.results, 15),
         }
+        self.known = {name: readers.remembered(name) for name in ("airflow", "jenkins")}
         self.looked_at, self.closing = 0.0, threading.Event()
 
     def start(self):
@@ -66,6 +72,7 @@ class Platform:
         return (reading.value or {}).get(name, UNKNOWN) if reading.fresh else UNKNOWN
 
     def snapshot(self):
+        """Only from memory: the page must have its answer even while the disk is busy."""
         self.looked_at = time.monotonic()
         value = {name: reading.value if reading.fresh else None for name, reading in self.readings.items()}
         docker, programs = self.readings["containers"], value["programs"] or {}
@@ -85,6 +92,15 @@ class Platform:
         elif simulator["state"] == "running":
             simulator["state"] = "problem" if simulator.get("problem") else "starting"
         for name in ("airflow", "jenkins"):  # the last known result, even when it is stopped
-            services[name]["figures"] = value[name] or readers.remembered(name)
+            self.known[name] = value[name] or self.known[name]
+            services[name]["figures"] = self.known[name]
         return {"docker": None if not docker.fresh else docker.value is not None, "machine": value["machine"],
-                "services": services, "results": value["results"], "simulator_address": readers.SIMULATOR}
+                "services": services, "results": value["results"], "simulator_address": readers.SIMULATOR,
+                "job": self.actions.job}
+
+    def busy(self):
+        """Something runs that a sleeping computer would freeze."""
+        services = self.snapshot()["services"]
+        airflow = services["airflow"]
+        chain = airflow["state"] == "running" and (airflow["figures"] or {}).get("state") in ("running", "queued")
+        return self.actions.running or services["simulator"]["state"] == "running" or chain

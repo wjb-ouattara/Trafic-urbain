@@ -5,6 +5,8 @@ running() { { tr '\0' ' ' < "/proc/$(cat "$file")/cmdline"; } 2>/dev/null | grep
 case $1 in
     run)
         mkdir -p data/demo
+        # the first predictions come after 30 simulated minutes: 3 minutes at this speed
+        export SCENARIO=${SCENARIO-scenarios/morning_demo.yaml} SPEED=${SPEED:-10} PAUSED=${PAUSED:-1}
         echo $$ > "$file"                    # exec keeps the same number
         # also kept in a file, where the control centre looks for errors
         exec > >(exec tee -i "data/demo/$2.log") 2>&1

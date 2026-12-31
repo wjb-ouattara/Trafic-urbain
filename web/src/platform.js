@@ -40,7 +40,6 @@ export function serviceCards({services}) {
       ["Scénario", s.scenario ?? "Simulation libre"],
       s.clock != null && ["Heure simulée", clock(s.clock)],
       s.speed != null && ["Vitesse réelle", s.paused ? "en pause" : `${formatFactor(s.actual_speed)} sur ×${s.speed}`],
-      s.unity != null && ["Vue 3D", s.unity ? "connectée" : "pas connectée"],
     ] : []),
     card("kafka", "Kafka", "Transporte les mesures des capteurs", k ? [
       ["Messages gardés", formatNumber(k.messages)],
@@ -57,6 +56,8 @@ export function serviceCards({services}) {
       ["Prévisions vérifiées", formatNumber(m.checked)],
     ] : []),
     card("grafana", "Grafana", "Montre les courbes du trafic", []),
+    {id: "view", name: "Vue 3D", role: "Montre la ville et crée les accidents", state: !on(simulator) || s?.unity == null ? "unknown" : s.unity ? "running" : "stopped",
+      stateLabel: !on(simulator) || s?.unity == null ? "Simulateur arrêté" : s.unity ? "Connectée" : "Pas connectée", errors: [], figures: []},
     card("airflow", "Airflow", "Enchaîne les étapes de l'apprentissage", a ? [
       ["Dernière chaîne", chainText(a)], a.ended && ["Terminée", formatDate(a.ended)],
     ] : []),
@@ -119,7 +120,8 @@ export function alerts(state) {
   for (const {name, state: serviceState} of serviceCards(state))
     if (serviceState === "problem") add("problem", `${name} est en marche mais ne répond pas normalement.`);
   if (on(simulator) && s) {
-    if (s.kafka === "unreachable") add("problem", `Kafka ne reçoit plus rien. La simulation continue${s.kafka_waiting ? ` : ${plural(s.kafka_waiting, "message")} en attente dans le simulateur, ${s.kafka_waiting > 1 ? "envoyés" : "envoyé"} dès son retour` : ""}.`);
+    // during a pause nothing is sent: the simulator only learns that Kafka is back with the next measurement
+    if (s.kafka === "unreachable" && (s.kafka_waiting > 0 || !on(kafka))) add("problem", `Kafka ne reçoit plus rien. La simulation continue${s.kafka_waiting ? ` : ${plural(s.kafka_waiting, "message")} en attente dans le simulateur, ${s.kafka_waiting > 1 ? "envoyés" : "envoyé"} dès son retour` : ""}.`);
     if (s.kafka === "off") add("warning", "Le simulateur tourne sans Kafka : pas de prévision. Relance stop_demo.bat, puis start_demo.bat.");
     if (s.kafka === "ok" && prediction.state === "stopped") add("problem", `La prédiction est arrêtée.${kafka.figures ? ` ${plural(kafka.figures.waiting, "message")} en attente dans Kafka, rien n'est perdu.` : ""}`);
   }
@@ -147,6 +149,8 @@ export function conclusion(state, list = alerts(state)) {
   if (Object.values(state.services).some(s => s.state === "starting")) return {level: "starting", text: "Des services démarrent"};
   if (warnings) return {level: "warning", text: `${plural(warnings, "point")} à regarder`};
   const live = ["simulator", "kafka", "prediction", "mysql", "grafana"].filter(name => on(state.services[name])).length;
+  const {airflow, simulator} = state.services;
+  if (!on(simulator) && on(airflow) && ["running", "queued"].includes(airflow.figures?.state)) return {level: "running", text: "Un entraînement est en cours"};
   if (live === 5) return {level: "running", text: "Toute la chaîne fonctionne"};
-  return on(state.services.simulator) ? {level: "running", text: "La simulation tourne seule"} : {level: "stopped", text: "La démo est arrêtée"};
+  return on(simulator) ? {level: "running", text: "La simulation tourne seule"} : {level: "stopped", text: "La démo est arrêtée"};
 }

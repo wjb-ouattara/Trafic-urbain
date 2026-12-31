@@ -277,12 +277,12 @@ and checks that the stored summary is the same.
 ## Control centre (React)
 
 `python -m control.server`, then http://localhost:8002. It is a small program of its own, so that the page still opens when the simulator,
-Docker or Kafka is stopped. For now it only shows the services; it starts and stops nothing.
+Docker or Kafka is stopped. It also starts and stops the services, one action at a time.
 
 | Tab | Content |
 |---|---|
-| Vue d'ensemble | What needs attention, in one sentence each; the path of a measurement; the latest result of each learning tool |
-| Services | State, processor, memory, figures and recent errors of each service; the 9 steps of the last Airflow chain |
+| Vue d'ensemble | The three modes; what needs attention, in one sentence each; the path of a measurement; the latest result of each learning tool |
+| Services | State, processor, memory, figures and recent errors of each service, with its buttons; Airflow chain, Spark and DVC on demand |
 | Simulation | Time, scenarios, demand, figures of the main junction |
 
 - Pandera, Evidently, DVC and Spark work, then stop: the page gives their latest result and its date, never "running".
@@ -290,6 +290,21 @@ Docker or Kafka is stopped. For now it only shows the services; it starts and st
 - Nothing is read when no page is open. With a page open, it uses about 3 % of one core and 70 MB.
 - Recent errors are the lines marked as errors in the logs of the last 30 minutes. Passwords of `.env` are replaced by `***`.
 - The page is only reachable from this computer, and the simulator refuses the commands of a page that comes from another site.
+
+| Button | What it does |
+|---|---|
+| **Mode Démo** | Stops Airflow and Jenkins, then starts Kafka, MySQL, Grafana, the simulator (paused), the predictions and the 3D view |
+| **Mode Entraînement** | Stops the simulation and the predictions, starts Airflow and launches a complete chain |
+| **Tout arrêter** | Stops everything except the page and the 3D view |
+| Démarrer, Arrêter, Redémarrer | One service |
+| Lancer la chaîne, Mettre à jour l'historique, Enregistrer une version | Airflow, Spark, DVC |
+
+- The list of actions is closed (`control/actions.py`): the page sends a name, never a command. Only the page itself is accepted.
+- Everything except a simple start asks for a confirmation that says what will be lost.
+- A running chain of Airflow is never interrupted: the actions that would do it are refused.
+- Going back to an old version of the data stays in the terminal: a click by mistake would replace them.
+- What was asked, when, and its result are kept in `data/control/actions.jsonl`.
+- Programs started by the page have no window; their messages are in `data/demo/*.log`. `stop_demo.bat` stops them too.
 
 The city itself is shown by the 3D view: accidents at a chosen place and sensor failures are created there.
 
@@ -406,7 +421,8 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `prediction/drift.py`: do the latest days still look like the known ones; `simulator/other_habits.py`: days to try it
 - `prediction/train.py`: the training of the notebook, without Colab; `prediction/release.py`: comparison and replacement
 - `unity/Assets/Traffic/`: 3D view (`Scripts`), scene creation menu (`Editor`) and tests (`Tests`)
-- `control/`: the program behind the control centre; `readers.py` asks each service, `state.py` keeps the latest answers
+- `control/`: the program behind the control centre; `readers.py` asks each service, `state.py` keeps the latest answers,
+  `actions.py` holds what the page may start or stop
 - `web/src/`: control centre in React; `platform.js` decides what to say about the services (the interface is in French)
 
 The message format is described in [docs/protocol.md](docs/protocol.md).
