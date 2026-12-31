@@ -1,7 +1,7 @@
 wdir: ..
 outs:
 - path: data/dataset
-  md5: 6f3e4e9da424fe98cd91036d5bfb83ca.dir
-  size: 2651819897
-  nfiles: 96
+  md5: 2c58f531a6ba969823994cfed991e912.dir
+  size: 2736151784
+  nfiles: 99
   hash: md5
