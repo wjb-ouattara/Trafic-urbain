@@ -346,7 +346,8 @@ not committed). See **The whole demo** below.
 | Q and E (A and E on AZERTY) | Turn; down and up with the free camera |
 | Shift | Go faster (free camera) |
 
-The view opens on the detailed junction, by day. The buttons at the top right change the light and the place. The light is
+The view opens on the detailed junction, by day. The buttons at the top right start, pause
+and continue the simulation, reduce the window (the simulation goes on), and change the light and the place. The light is
 only a picture: the clock of the simulation stays the same.
 
 One junction is shown in detail: Boulevard Zerktouni x Boulevard Brahim Roudani, the busiest traffic lights of the

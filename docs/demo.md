@@ -17,7 +17,7 @@
 
 | Temps | Écran | À faire | À dire |
 |---|---|---|---|
-| 0:00 | Page web | Onglet **Simulation** : cliquer sur **Reprendre** dès le début, puis présenter le projet pendant que la matinée avance. | « Une ville génère beaucoup de mesures, mais elles sont bruitées, perdues ou en retard. Peut-on quand même prévoir le trafic 15 minutes à l'avance ? » |
+| 0:00 | Page web | Onglet **Simulation** : cliquer sur **Reprendre** dès le début (ou **Démarrer** dans la vue 3D, puis **Réduire**), puis présenter le projet pendant que la matinée avance. | « Une ville génère beaucoup de mesures, mais elles sont bruitées, perdues ou en retard. Peut-on quand même prévoir le trafic 15 minutes à l'avance ? » |
 | 1:00 | Page web | Onglet **Vue d'ensemble** : suivre du doigt le chemin d'une mesure. | « SUMO calcule tout le trafic. Chaque mesure des capteurs passe par Kafka, le modèle prédit, MySQL garde tout. Cette page surveille toute la chaîne. » |
 | 2:00 | Vue 3D | **Carrefour**, puis suivre une voiture d'un clic (Échap pour la quitter), **Twin Center**, **Nuit**, retour à **Jour**. | « C'est le vrai plan du quartier. Les décors des façades sont inventés, le trafic vient de la simulation. » |
 | 5:00 | Grafana | Montrer les routes les plus chargées dans 15 minutes, puis la courbe d'une route. | « Chaque mesure passe par Kafka, le modèle prédit, MySQL garde tout. » |

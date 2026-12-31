@@ -16,6 +16,8 @@ namespace Traffic
 
         public static object Restart(string scenario) => new { action = "restart", scenario };
 
+        public static object SetPaused(bool paused) => new { action = "set_paused", paused };
+
         public static object SetSpeed(int value) => new { action = "set_speed", value };
     }
 }

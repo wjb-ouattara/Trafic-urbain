@@ -15,7 +15,8 @@ namespace Traffic
         TrafficScene scene;
         class ScreenButton
         {
-            public string Row, Label;
+            public string Row;
+            public Func<string> Label;
             public Func<bool> IsSelected;
             public Action Press;
         }
@@ -35,7 +36,7 @@ namespace Traffic
         static Rect StateArea => new Rect(16 * Scale, 16 * Scale, 330 * Scale, 224 * Scale);
         static Rect KeysArea => new Rect(16 * Scale, Screen.height - 148 * Scale, 460 * Scale, 132 * Scale);
 
-        static Rect ButtonsArea => new Rect(Screen.width - 566 * Scale, 16 * Scale, 550 * Scale, 118 * Scale);
+        static Rect ButtonsArea => new Rect(Screen.width - 566 * Scale, 16 * Scale, 550 * Scale, 190 * Scale);
 
         void Awake() => scene = GetComponent<TrafficScene>();
 
@@ -53,8 +54,10 @@ namespace Traffic
         }
 
         /// <summary>Buttons with the same row title stand side by side, at the top right.</summary>
-        public void AddButton(string row, string label, Func<bool> isSelected, Action press) =>
+        public void AddButton(string row, Func<string> label, Func<bool> isSelected, Action press) =>
             buttons.Add(new ScreenButton { Row = row, Label = label, IsSelected = isSelected, Press = press });
+
+        public void AddButton(string row, string label, Func<bool> isSelected, Action press) => AddButton(row, () => label, isSelected, press);
 
         /// <summary>Press the button under the mouse, if any.</summary>
         public void Press(Vector2 mouse)
@@ -92,7 +95,7 @@ namespace Traffic
                 bool selected = buttons[i].IsSelected();
                 Fill(place, selected ? new Color(1, 0.76f, 0.28f) : new Color(0.2f, 0.25f, 0.3f));
                 buttonStyle.normal.textColor = selected ? new Color(0.11f, 0.08f, 0.01f) : Color.white;
-                GUI.Label(place, buttons[i].Label, buttonStyle);
+                GUI.Label(place, buttons[i].Label(), buttonStyle);
             }
         }
 

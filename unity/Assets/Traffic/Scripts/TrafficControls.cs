@@ -40,6 +40,9 @@ namespace Traffic
             panel = GetComponent<StatusPanel>();
             pointer = CreateMarker("Pointer", scene.cube);
             roadHighlight = CreateMarker("Highlighted road", null);
+            panel.AddButton("Temps", () => scene.Frame == null || scene.Frame.Time > 0 ? "Continuer" : "Démarrer", () => IsPaused(false), () => SetPaused(false));
+            panel.AddButton("Temps", "Pause", () => IsPaused(true), () => SetPaused(true));
+            panel.AddButton("Fenêtre", "Réduire", () => false, ProgramWindow.Minimise);
             AddLightButton("Jour", DayNight.Lighting.Day);
             AddLightButton("Fin d'après-midi", DayNight.Lighting.Evening);
             AddLightButton("Nuit", DayNight.Lighting.Night);
@@ -59,6 +62,14 @@ namespace Traffic
                 Send(Commands.Restart(scenario));       // the server answers with its own message
                 scene.Send(Commands.SetSpeed(DemoSpeed));
             });
+
+        bool IsPaused(bool paused) => scene.Frame != null && !scene.Frame.Finished && scene.Frame.Paused == paused;
+
+        void SetPaused(bool paused)
+        {
+            if (scene.Connected && scene.Frame != null && scene.Frame.Finished) panel.ShowMessage("Scénario terminé : choisir une démo pour recommencer");
+            else Send(Commands.SetPaused(paused), () => scene.Frame.Paused == paused, paused ? "Simulation en pause" : "La simulation avance");
+        }
 
         void AddLightButton(string label, DayNight.Lighting choice) =>
             panel.AddButton("Lumière", label, () => scene.dayNight.Choice == choice, () => scene.SetLight(choice));
