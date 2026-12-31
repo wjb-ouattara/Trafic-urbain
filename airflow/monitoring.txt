@@ -1,0 +1,7 @@
+# Evidently does not start with pandas 3: it has its own Python, apart from the training
+evidently==0.7.23
+pandas==2.3.3
+numpy==2.5.5
+scipy==1.18.1
+lightgbm==4.7.0
+sumolib==1.29.0

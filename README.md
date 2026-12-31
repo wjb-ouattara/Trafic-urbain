@@ -165,6 +165,7 @@ it **only if it is better** than the model in use and than the simple rule "as u
 
 ```
 choose_day ─► simulate_day ─► check_day ─► build_table ─► check_table ─► train_model ─► compare_models ─► replace_model
+                                                            └─► check_drift
 ```
 
 Add `AIRFLOW_ADMIN_PASSWORD` to `.env`, then:
@@ -178,11 +179,13 @@ Open http://localhost:8080 (user `admin`), choose `improve_model`, then **Trigge
 every night, change `SCHEDULE` in `airflow/dags/improve_model.py`. `docker compose up -d` alone does not start Airflow,
 which is heavy and useless during a live simulation. Do not run `simulator.dataset` by hand at the same time.
 
-- A failed step is tried again once, except the two checks. After a fix, **Clear** the failed step: the earlier ones are not redone.
+- A failed step is tried again once, except the checks. After a fix, **Clear** the failed step: the earlier ones are not redone.
 - A bad day (cut file, wrong values, missing measurements, blocked city) stops the chain and goes to `data/dataset/rejected/`.
 - `check_day` and `check_table` apply the rules of `prediction/data_rules.py` (Pandera): expected columns, types, possible
   values, no duplicate. The message names the column. A limit is what is possible, not what is usual: a jam is not an error.
 - `replace_model` shown as skipped means that the model in use was kept: this is a normal result.
+- `check_drift` compares the last 5 days with those the model has learned from (Evidently). It is an alarm: red when the traffic or
+  the errors of the model have changed, and the training goes on, because it is the answer. Open `data/drift/day-<N>.html`.
 - The comparison only uses days that neither model has learned from. `data/model/model_info.json` lists them.
 - A replaced model is kept in `data/model/previous/`: copy its three files to `data/model/` to go back.
 - `prediction.live` reads the model when it starts: restart it after a replacement.
@@ -199,6 +202,21 @@ python -m prediction.train                          # writes data/model/candidat
 python -m prediction.release compare
 python -m prediction.release replace
 ```
+
+### Drift
+
+The limits come from ordinary days: the largest difference found between groups of 5 days, plus 10%. Pandera refuses impossible
+values; the drift report shows that possible values are no longer the usual ones. Evidently does not work with pandas 3, so it has
+its own Python in the Airflow image:
+
+```bash
+docker compose --profile airflow run --rm --no-deps --entrypoint /opt/monitoring/bin/python airflow -m prediction.drift
+```
+
+**Measured:** one false alarm among 60 groups of 5 ordinary days. `python -m simulator.other_habits --first 32` simulates 5 days with
+other popular streets, in `data/other_habits/`, never mixed with the dataset: the traffic of a road moves by 4% in general, 17% at
+most, and the error of the model grows by 7%. This moderate change stays **under the limits: no alarm**. Larger ones, invented in
+`tests/test_drift.py` (streets swapped, traffic doubled), are noticed.
 
 ## History of all the days (Spark)
 
@@ -342,6 +360,7 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `jenkins/`: tests and construction of the 3D view
 - `airflow/`: the automatic chain (`dags/improve_model.py`) and its Docker image
 - `simulator/check_day.py`: accepts or sets aside a new day; `prediction/data_rules.py`: what correct data looks like
+- `prediction/drift.py`: do the latest days still look like the known ones; `simulator/other_habits.py`: days to try it
 - `prediction/train.py`: the training of the notebook, without Colab; `prediction/release.py`: comparison and replacement
 - `unity/Assets/Traffic/`: 3D view (`Scripts`), scene creation menu (`Editor`) and tests (`Tests`)
 - `web/src/`: control centre in React; `cityMap.js` draws the 3D map with deck.gl (the interface is in French)

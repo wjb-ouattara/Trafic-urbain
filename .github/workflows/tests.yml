@@ -42,7 +42,7 @@ jobs:
           done < .env.example > .env
           docker compose up -d --wait --wait-timeout 180 mysql
       - name: Tests
-        run: python -m pytest -rs --ignore tests/test_history.py | tee result.txt
+        run: python -m pytest -rs --ignore tests/test_history.py --ignore tests/test_drift.py | tee result.txt
       - name: No test may be skipped here
         run: "! grep -E 'SKIPPED|skipped' result.txt"
 
@@ -87,9 +87,9 @@ jobs:
           from airflow.dag_processing.dagbag import DagBag
           bag = DagBag("/opt/airflow/dags")
           print(bag.import_errors, {name: len(dag.tasks) for name, dag in bag.dags.items()})
-          assert not bag.import_errors and len(bag.dags["improve_model"].tasks) == 8
+          assert not bag.import_errors and len(bag.dags["improve_model"].tasks) == 9
           END'
-      - name: Spark gives the same summary as plain Python
-        run: python -m pytest -rs tests/test_history.py | tee result.txt
+      - name: Drift report, and the same summary with Spark as with plain Python
+        run: python -m pytest -rs tests/test_drift.py tests/test_history.py | tee result.txt
       - name: No test may be skipped here
         run: "! grep -E 'SKIPPED|skipped' result.txt"

@@ -186,8 +186,8 @@ def test_only_days_unknown_to_both_models_count(models):
 
 def test_airflow_runs_existing_programs_and_stays_on_this_computer():
     chain = (ROOT / "airflow" / "dags" / "improve_model.py").read_text(encoding="utf-8")
-    modules = re.findall(r"\{PYTHON\} (\w+)\.(\w+)", chain)
-    assert len(modules) == 8 and all((ROOT / package / f"{name}.py").exists() for package, name in modules)
+    modules = re.findall(r"\{(?:PYTHON|MONITORING)\} (\w+)\.(\w+)", chain)
+    assert len(modules) == 9 and all((ROOT / package / f"{name}.py").exists() for package, name in modules)
     compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     airflow = compose.split("\n  airflow:\n")[1]
     assert "profiles: [airflow]" in airflow and '"127.0.0.1:8080:8080"' in airflow
