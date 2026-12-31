@@ -1,7 +1,7 @@
 wdir: ..
 outs:
 - path: data/model
-  md5: 5be4cba8dc302f5aa7b01de5306c40ae.dir
-  size: 1803917
+  md5: 56105b9335f1eb1e5db5b38927aa7f37.dir
+  size: 1831429
   nfiles: 3
   hash: md5
