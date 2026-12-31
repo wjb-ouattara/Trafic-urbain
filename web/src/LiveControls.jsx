@@ -1,5 +1,6 @@
 import {useEffect, useState} from "react";
 import {formatFactor} from "./format.js";
+import {groupAccidents} from "./junction.js";
 
 // Settings that act at once. Buttons show the state sent by the server, not what was clicked.
 
@@ -12,24 +13,18 @@ export function TimeControls({frame, send}) {
   </section>;
 }
 
-export function LiveControls({frame, send, clickMode, setClickMode, allLanes, setAllLanes}) {
-  return <>
-    <DemandSlider value={frame.stats.demand_factor} hasCurve={frame.scenario != null} send={send} />
-    <section>
-      <h2>Au clic sur la carte</h2>
-      <div className="row">
-        <button aria-pressed={clickMode === "accident"} onClick={() => setClickMode("accident")}>Accident</button>
-        <button aria-pressed={clickMode === "sensor"} onClick={() => setClickMode("sensor")}>Panne capteur</button>
-      </div>
-      {clickMode === "accident" && <label className="check">
-        <input type="checkbox" checked={allLanes} onChange={e => setAllLanes(e.target.checked)} /> Bloquer toutes les voies du sens
-      </label>}
-      <div className="row"><button disabled={!frame.accidents.length} onClick={() => send({action: "clear_accidents"})}>Dégager les accidents</button></div>
-    </section>
-  </>;
+/** Accidents are created in the 3D view, or by a scenario. */
+export function Accidents({accidents, now, send}) {
+  if (!accidents.length) return null;
+  return <section>
+    <h2>Accidents en cours</h2>
+    <ul className="accidents">{groupAccidents(accidents, now).map(({name, when, vehicles}) => <li key={name + when}>{name}
+      <span className="muted">{vehicles > 1 && `${vehicles} véhicules, `}{when}</span></li>)}</ul>
+    <div className="row"><button onClick={() => send({action: "clear_accidents"})}>Dégager les accidents</button></div>
+  </section>;
 }
 
-function DemandSlider({value, hasCurve, send}) {
+export function DemandSlider({value, hasCurve, send}) {
   const [asked, setAsked] = useState(null);         // what the hand chose, until the server confirms it
   const [holding, setHolding] = useState(false);
 

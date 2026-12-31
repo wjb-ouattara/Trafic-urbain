@@ -37,3 +37,16 @@ export const linePath = (rows, x, y) => rows.map((row, i) => `${i ? "L" : "M"}${
 
 /** Row measured closest to this time, or undefined. */
 export const nearestRow = (rows, t) => rows.reduce((best, row) => !best || Math.abs(row[0] - t) < Math.abs(best[0] - t) ? row : best, undefined);
+
+/** One line per street: an accident across several lanes holds several vehicles. */
+export function groupAccidents(accidents, now) {
+  const groups = new Map();
+  for (const a of accidents) {
+    const name = a.name || "Rue sans nom";
+    const when = a.started_at == null ? "attend une place" : `dégagé dans ${Math.max(1, Math.ceil((a.started_at + a.duration - now) / 60))} min simulées`;
+    const group = groups.get(name + when) ?? {name, when, vehicles: 0};
+    group.vehicles++;
+    groups.set(name + when, group);
+  }
+  return [...groups.values()];
+}

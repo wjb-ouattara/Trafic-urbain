@@ -7,7 +7,6 @@
 It can be stopped and started again at any time: it continues where it was, without losing or doubling anything.
 """
 import json
-import os
 import time
 import warnings
 
@@ -16,8 +15,8 @@ from confluent_kafka import Consumer, KafkaException
 
 from simulator.stream import TOPIC
 
-from .build_table import ROOT
 from .forecaster import Forecaster, LiveRun
+from .settings import ROOT, settings
 
 SCHEMA = ROOT / "database" / "schema.sql"
 BATCH, WAIT = 1000, 0.5       # messages at most, seconds at most
@@ -28,17 +27,6 @@ INSERT_PREDICTION = ("INSERT IGNORE INTO predictions (run, sensor, made_at, pred
                      "VALUES (%s, %s, %s, %s, %s)")
 INSERT_ROAD = "INSERT INTO roads (sensor, name, usual_peak) VALUES (%s, %s, %s)"
 SET_ACTUAL = "UPDATE predictions SET actual = %s WHERE run = %s AND sensor = %s AND made_at = %s"
-
-
-def settings():
-    """Environment variables, completed by the .env file."""
-    values, file = {}, ROOT / ".env"
-    if file.exists():
-        for line in file.read_text(encoding="utf-8").splitlines():
-            name, separator, value = line.partition("=")
-            if separator and not name.lstrip().startswith("#"):
-                values[name.strip()] = value.strip()
-    return {**values, **os.environ}
 
 
 def connect_database(options):

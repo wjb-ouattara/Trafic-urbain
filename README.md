@@ -2,7 +2,8 @@
 
 [![Tests](https://github.com/wjb-ouattara/Trafic-urbain/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/wjb-ouattara/Trafic-urbain/actions/workflows/tests.yml)
 
-SUMO moves the vehicles, a React page and a Unity view show the city in 3D, and simulated sensors write the data.
+SUMO moves the vehicles, a Unity view shows the city in 3D, simulated sensors write the data, and a React page shows and commands
+the whole chain: Kafka, predictions, MySQL, Grafana, Airflow, Spark.
 
 ## Quick start
 
@@ -15,12 +16,13 @@ pip install -r requirements.txt
 
 python -m simulator.build_city     # Casablanca, Twin Center / Maârif (about 2 minutes)
 (cd web && npm install && npm run build)     # the web page
-python -m simulator.server         # then open http://localhost:8000
+PORT=8001 python -m simulator.server     # in one terminal
+pip install -r prediction/requirements.txt && python -m control.server     # in another one, then open http://localhost:8002
 ```
 
 With WSL, if Node.js is only installed on Windows, run `npm install` and `npm run build` in `web/` from PowerShell.
 
-If port 8000 is already in use: `PORT=8001 python -m simulator.server`. The seed is set with `SEED=7`.
+Without `PORT`, the simulator uses port 8000: tell the page with `SIMULATOR=http://localhost:8000`. The seed is set with `SEED=7`.
 
 If OpenStreetMap is overloaded, a small Finnish town is provided:
 `python -m simulator.build_city --osm examples/demo.osm`
@@ -274,13 +276,30 @@ and checks that the stored summary is the same.
 
 ## Control centre (React)
 
-The page lists the files of `scenarios/`. Choosing a scenario or a seed changes nothing until **Appliquer et
+`python -m control.server`, then http://localhost:8002. It is a small program of its own, so that the page still opens when the simulator,
+Docker or Kafka is stopped. For now it only shows the services; it starts and stops nothing.
+
+| Tab | Content |
+|---|---|
+| Vue d'ensemble | What needs attention, in one sentence each; the path of a measurement; the latest result of each learning tool |
+| Services | State, processor, memory, figures and recent errors of each service; the 9 steps of the last Airflow chain |
+| Simulation | Time, scenarios, demand, figures of the main junction |
+
+- Pandera, Evidently, DVC and Spark work, then stop: the page gives their latest result and its date, never "running".
+- The figures of a service that is stopped are not shown, except the last known result of Airflow and Jenkins.
+- Nothing is read when no page is open. With a page open, it uses about 3 % of one core and 70 MB.
+- Recent errors are the lines marked as errors in the logs of the last 30 minutes. Passwords of `.env` are replaced by `***`.
+- The page is only reachable from this computer, and the simulator refuses the commands of a page that comes from another site.
+
+The city itself is shown by the 3D view: accidents at a chosen place and sensor failures are created there.
+
+The Simulation tab lists the files of `scenarios/`. Choosing a scenario or a seed changes nothing until **Appliquer et
 redémarrer** is confirmed; each start writes its data in a new folder. Speed, pause, demand, accidents and sensor
 failures act at once. Moving the demand slider replaces the scenario curve until the next restart.
 
-To work on the page: start the server on port 8001, then `npm run dev` in `web/` (another address: `SIMULATOR=http://...`).
-After a change, `npm run build` updates the page served by Python. If `web/dist` did not exist when the server started,
-restart it.
+To work on the page: start the control centre, then `npm run dev` in `web/` (another address: `CONTROL=http://...`).
+After a change, `npm run build` updates the page served by Python. If `web/dist` did not exist when the control centre
+started, restart it.
 
 ## 3D view in Unity (optional)
 
@@ -387,7 +406,8 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `prediction/drift.py`: do the latest days still look like the known ones; `simulator/other_habits.py`: days to try it
 - `prediction/train.py`: the training of the notebook, without Colab; `prediction/release.py`: comparison and replacement
 - `unity/Assets/Traffic/`: 3D view (`Scripts`), scene creation menu (`Editor`) and tests (`Tests`)
-- `web/src/`: control centre in React; `cityMap.js` draws the 3D map with deck.gl (the interface is in French)
+- `control/`: the program behind the control centre; `readers.py` asks each service, `state.py` keeps the latest answers
+- `web/src/`: control centre in React; `platform.js` decides what to say about the services (the interface is in French)
 
 The message format is described in [docs/protocol.md](docs/protocol.md).
 

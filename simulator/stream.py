@@ -71,6 +71,12 @@ class ObservationStream:
             self.incomplete.add(folder.name)
             print(f"{folder.name} cannot be sent again: {error!r}", flush=True)
 
+    @property
+    def waiting(self):
+        """Messages that Kafka has not confirmed yet."""
+        self.producer.poll(0)         # hears about Kafka even during a pause, when nothing is sent
+        return len(self.producer)
+
     def start_run(self, folder, seed, info):
         self.run = folder.name
         self.folders[self.run] = folder

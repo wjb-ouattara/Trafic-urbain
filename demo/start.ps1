@@ -1,4 +1,4 @@
-﻿# Starts Docker (Kafka, MySQL, Grafana), the simulator, the predictions, then the three screens.
+﻿# Starts the control centre, Docker (Kafka, MySQL, Grafana), the simulator, the predictions, then the other screens.
 # Without Docker, the city and the accident still work: only the predictions are missing.
 . (Join-Path $PSScriptRoot 'common.ps1')
 $Host.UI.RawUI.WindowTitle = 'Démo du trafic urbain'
@@ -9,9 +9,9 @@ function Get-Status {
     try { return Invoke-RestMethod "http://localhost:$Port/api/status" -TimeoutSec 3 } catch { return $null }
 }
 
-function Test-Port {
+function Test-Port($Number) {
     $client = New-Object Net.Sockets.TcpClient
-    try { $client.Connect('127.0.0.1', $Port); return $true } catch { return $false } finally { $client.Dispose() }
+    try { $client.Connect('127.0.0.1', $Number); return $true } catch { return $false } finally { $client.Dispose() }
 }
 
 function Start-Docker {
@@ -34,7 +34,7 @@ foreach ($file in 'web\dist\index.html', 'data\city\city.net.xml', '.venv') {
 }
 
 $status = Get-Status
-if (-not $status -and (Test-Port)) {
+if (-not $status -and (Test-Port $Port)) {
     Write-Problem "un ancien simulateur occupe déjà le port $Port. Fermez sa fenêtre, puis relancez la démo."
     exit 1
 }
@@ -42,6 +42,20 @@ if ($status -and $status.kafka -eq 'off') {
     Write-Problem "le simulateur tourne déjà, mais sans Kafka. Lancez stop_demo.bat ou fermez sa fenêtre, puis relancez la démo."
     exit 1
 }
+
+# first of all: the page then shows the other services starting
+$page = "http://localhost:$ControlPort"
+if (-not (Test-Module 'control.server')) {
+    Write-Step 'Centre de contrôle...'
+    if (Test-Port $ControlPort) { Write-Problem "le port $ControlPort est déjà pris par un autre programme : pas de centre de contrôle." }
+    else {
+        Start-Module 'control.server' 'Centre de controle' "PORT=$ControlPort SIMULATOR=http://localhost:$Port"
+        $limit = (Get-Date).AddSeconds(60)
+        while (-not (Test-Port $ControlPort) -and (Get-Date) -lt $limit) { Start-Sleep -Milliseconds 500 }
+    }
+}
+if (Test-Module 'control.server') { Start-Process $page }
+else { Write-Problem 'le centre de contrôle ne répond pas. La ville et les prédictions marchent sans lui.' }
 
 Write-Step 'Kafka, MySQL et Grafana...'
 $predictions = $false
@@ -80,7 +94,6 @@ if ((Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue).BatteryStatus 
 
 Write-Step 'Ouverture des écrans...'
 if ($predictions) { Start-Process 'http://localhost:3001/d/traffic' }
-Start-Process "http://localhost:$Port"
 if (Get-Process Traffic -ErrorAction SilentlyContinue) { Write-Step 'La vue 3D est déjà ouverte.' }
 elseif (Test-Path $Program) {
     # a window without border, as large as the screen: it stays in place when another window comes in front
@@ -91,6 +104,6 @@ elseif (Test-Path $Program) {
 else { Write-Problem "la vue 3D n'est pas construite. Dans Unity : menu Traffic, puis Build Application." }
 
 if ($status) { Write-Host "`nLa démo est prête." -ForegroundColor Green }
-else { Write-Host "`nLa démo est prête, en pause. Cliquez sur Reprendre dans la page web pour la lancer." -ForegroundColor Green }
+else { Write-Host "`nLa démo est prête, en pause. Cliquez sur Reprendre dans la page web, onglet Simulation, pour la lancer." -ForegroundColor Green }
 Write-Host "Pour tout arrêter : stop_demo.bat`n"
 Start-Sleep 5

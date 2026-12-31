@@ -7,7 +7,7 @@ import pytest
 
 from simulator import scenario as scenario_module
 from simulator.scenario import ScenarioRunner, list_scenarios, load_scenario
-from simulator.server import SimulationController
+from simulator.server import SimulationController, from_this_computer
 
 SHORT = 'name: Short\ndescription: "For the tests"\nseed: 5\nstart_time: "07:00"\nduration_minutes: 5\ndemand:\n  - {at: "07:00", factor: 0.8}\n'
 
@@ -118,12 +118,34 @@ def test_a_screen_that_no_longer_reads_is_disconnected(controller):
     assert tab.closed and not controller.clients           # it will connect again when it wakes up
 
 
+def test_the_control_centre_receives_no_vehicle(controller):
+    class Screen:
+        async def send_text(self, text):
+            self.frame = json.loads(text)
+
+    city, summary = Screen(), Screen()
+    controller.clients |= {city, summary}
+    controller.without_city.add(summary)
+    asyncio.run(controller.broadcast(controller.engine.frame()))
+    assert set(city.frame) - set(summary.frame) == {"vehicles", "flow", "traffic_lights", "sensors"}
+    assert summary.frame["stats"] == city.frame["stats"]
+
+
+@pytest.mark.parametrize("origin, accepted", [
+    (None, True), ("http://localhost:8002", True), ("http://127.0.0.1:8002", True), ("https://example.org", False),
+    ("http://localhost.example.org", False), ("null", False), ("", False), ("http://[bad", False)])
+def test_only_pages_of_this_computer_can_send_commands(origin, accepted):
+    assert from_this_computer(origin) == accepted
+
+
 def test_status_for_the_demo_launcher(controller, small_city, monkeypatch):
-    assert controller.status() == {"scenario_id": None, "t": 0.0, "clients": 0, "kafka": "off"}
-    controller.engine.stream = SimpleNamespace(reachable=True)
+    status = controller.status()
+    assert {name: status[name] for name in ("scenario_id", "t", "clients", "unity", "kafka", "kafka_waiting")} == {
+        "scenario_id": None, "t": 0.0, "clients": 0, "unity": 0, "kafka": "off", "kafka_waiting": 0}
+    controller.engine.stream = SimpleNamespace(reachable=True, waiting=0)
     assert controller.status()["kafka"] == "ok"
-    controller.engine.stream.reachable = False
-    assert controller.status()["kafka"] == "unreachable"
+    controller.engine.stream = SimpleNamespace(reachable=False, waiting=12)
+    assert (controller.status()["kafka"], controller.status()["kafka_waiting"]) == ("unreachable", 12)
     controller.engine.stream = None
 
 

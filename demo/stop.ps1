@@ -22,6 +22,14 @@ if (Test-Command { docker info }) {
     Write-Step 'Kafka, MySQL et Grafana'
     if (-not (Test-Command { docker compose stop @Services })) { Write-Problem 'Docker ne répond pas.'; $problem = $true }
 }
+# last, to show the others stopping
+if (Test-Module 'control.server') {
+    Write-Step 'Centre de contrôle'
+    if (-not (Test-Command { wsl -d $Distribution --cd $Root -- bash demo/module.sh stop control.server })) {
+        Write-Problem 'le centre de contrôle ne s''arrête pas : fermez sa fenêtre.'
+        $problem = $true
+    }
+}
 if ($problem) { exit 1 }
 Write-Host "`nTout est arrêté. Les données sont gardées.`n" -ForegroundColor Green
 Start-Sleep 3

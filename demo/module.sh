@@ -6,7 +6,9 @@ case $1 in
     run)
         mkdir -p data/demo
         echo $$ > "$file"                    # exec keeps the same number
-        exec .venv/bin/python -m "$2" ;;
+        # also kept in a file, where the control centre looks for errors
+        exec > >(exec tee -i "data/demo/$2.log") 2>&1
+        PYTHONUNBUFFERED=1 exec .venv/bin/python -m "$2" ;;
     check) running "$@" ;;
     stop)
         running "$@" || exit 0

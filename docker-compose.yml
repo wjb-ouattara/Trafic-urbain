@@ -29,7 +29,9 @@ services:
     mem_limit: 768m
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
-      interval: 15s
+      interval: 60s                      # each check starts a Java program: often only while Kafka is starting
+      start_period: 60s
+      start_interval: 5s
       timeout: 10s
       retries: 10
 

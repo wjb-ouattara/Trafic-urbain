@@ -12,7 +12,7 @@ export function Status({frame, connected}) {
   ] : [];
   return <header>
     <div className="clock">{frame ? formatClock(frame.clock) : "--:--:--"}</div>
-    <div className="running">{frame && `${frame.scenario ?? "Simulation libre"}, graine ${frame.seed}`}</div>
+    <div className="scenario">{frame && `${frame.scenario ?? "Simulation libre"}, graine ${frame.seed}`}</div>
     <div className={connected ? "muted" : "warning"}>
       {!connected ? "Pas de connexion au serveur, nouvelle tentative…" : frame ? describeState(frame) : "Connecté, en attente du trafic…"}
     </div>

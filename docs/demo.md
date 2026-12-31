@@ -17,19 +17,19 @@
 
 | Temps | Écran | À faire | À dire |
 |---|---|---|---|
-| 0:00 | Page web | Cliquer sur **Reprendre** dès le début, puis présenter le projet pendant que la matinée avance. | « Une ville génère beaucoup de mesures, mais elles sont bruitées, perdues ou en retard. Peut-on quand même prévoir le trafic 15 minutes à l'avance ? » |
-| 1:00 | Page web | Montrer la carte de Casablanca, les capteurs. | « SUMO calcule tout le trafic. La page et la vue 3D l'affichent et envoient des commandes. Les capteurs écrivent les données. » |
+| 0:00 | Page web | Onglet **Simulation** : cliquer sur **Reprendre** dès le début, puis présenter le projet pendant que la matinée avance. | « Une ville génère beaucoup de mesures, mais elles sont bruitées, perdues ou en retard. Peut-on quand même prévoir le trafic 15 minutes à l'avance ? » |
+| 1:00 | Page web | Onglet **Vue d'ensemble** : suivre du doigt le chemin d'une mesure. | « SUMO calcule tout le trafic. Chaque mesure des capteurs passe par Kafka, le modèle prédit, MySQL garde tout. Cette page surveille toute la chaîne. » |
 | 2:00 | Vue 3D | **Carrefour**, puis suivre une voiture d'un clic (Échap pour la quitter), **Twin Center**, **Nuit**, retour à **Jour**. | « C'est le vrai plan du quartier. Les décors des façades sont inventés, le trafic vient de la simulation. » |
 | 5:00 | Grafana | Montrer les routes les plus chargées dans 15 minutes, puis la courbe d'une route. | « Chaque mesure passe par Kafka, le modèle prédit, MySQL garde tout. » |
 | 7:00 | Grafana | Montrer les deux erreurs : modèle et habitude. Pas avant : elles n'apparaissent que vers 5:10, et bougent beaucoup au début. | « On compare la prévision faite 15 minutes avant à ce qui a vraiment été compté. » |
-| 8:00 | Page web | Dans **Démonstration**, cliquer sur **Accident**. | « Même ville, mêmes voitures, même graine. La seule différence : un accident à 7 h 50. » |
+| 8:00 | Page web | Onglet **Simulation**, dans **Démonstration**, cliquer sur **Accident**. | « Même ville, mêmes voitures, même graine. La seule différence : un accident à 7 h 50. » |
 | 9:00 | Vue 3D | **Carrefour** : l'accident arrive 1 minute après le clic, le bouchon se forme ensuite. | « Rien n'est scripté : le bouchon vient des voitures qui ne peuvent plus passer. » |
 | 10:45 | Page web | Montrer les chiffres du carrefour, à côté de ceux « sans accident ». **Ne pas tarder** : l'accident est dégagé vers 11:10 et le carrefour redevient fluide en 30 secondes. | « Environ 100 voitures à l'arrêt, contre 6 sans l'accident, à la même minute. » |
 | 12:00 | Grafana | Lien **Historique**. | « Spark résume toutes les journées simulées. À cette taille, Python est aussi rapide : je l'ai mesuré. Spark devient utile quand les données ne tiennent plus sur une machine. » |
-| 13:00 | Airflow | Montrer la chaîne terminée. | « Une journée de plus, un nouveau modèle, et il ne remplace l'ancien que s'il fait mieux. Ici il a été refusé : la règle a joué son rôle. » |
+| 13:00 | Page web | Onglet **Vue d'ensemble**, ligne **Apprentissage**, puis **Services** : les 9 étapes d'Airflow. | « Une journée de plus, des données contrôlées, un nouveau modèle, et il ne remplace l'ancien que s'il fait mieux. » |
 | 14:00 | Page web | Conclure sur les limites. | Voir ci-dessous. |
 
-**Pour Airflow**, deux possibilités :
+**Pour Airflow**, la page web garde le résultat de la dernière chaîne, même s'il est arrêté. Pour montrer l'outil lui-même :
 - la [capture d'écran d'une chaîne terminée](images/airflow.png) (le plus sûr) ;
 - la vraie page : `docker compose --profile airflow up -d airflow`, puis http://localhost:8080. Il faut environ 30 secondes et 1 Go de mémoire :
   la lancer vers la 11ᵉ minute, ou avant de commencer.
@@ -58,6 +58,7 @@
 
 | Problème | Solution |
 |---|---|
+| La page web affiche un problème | Elle dit lequel et ce qui se passe ensuite. Relancer `start_demo.bat` rouvre ce qui manque. |
 | Un écran est vide ou figé | Attendre 5 secondes : la page et la vue 3D se reconnectent toutes seules. Sinon, F5 dans le navigateur. |
 | La vue 3D s'est fermée | Relancer `start_demo.bat` : il ne rouvre que ce qui manque, la simulation continue. |
 | Grafana ne montre rien | Les premières prévisions arrivent après 30 minutes simulées, soit 3 minutes. Vérifier que **Simulation** est sur « La plus récente ». |

@@ -2,6 +2,7 @@
 $Root = Split-Path $PSScriptRoot -Parent
 $Distribution = 'Ubuntu-24.04'          # name of the WSL distribution holding .venv
 $Port = 8001
+$ControlPort = 8002              # the page showing all the services
 $Program = Join-Path $Root 'unity\Build\Traffic.exe'
 $Services = 'kafka', 'mysql', 'grafana'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8

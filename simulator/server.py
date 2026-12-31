@@ -1,4 +1,6 @@
-"""Live server.   python -m simulator.server   then http://localhost:8000
+"""Live server.   python -m simulator.server
+
+The 3D view and the control centre (control/server.py) connect to it.
 
 Environment variables: PORT (default 8000), SCENARIO (path of a YAML file), SEED (default 42, without a scenario),
 SPEED (1 to 20, default 1), PAUSED (1 = wait for the first click), KAFKA (address of a broker such as localhost:9092; without it, the observations only go to the files).
@@ -8,11 +10,10 @@ import json
 import os
 import time
 from contextlib import asynccontextmanager
-from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, PlainTextResponse
-from fastapi.staticfiles import StaticFiles
 
 from .commands import FIELDS, boolean, parse_command
 from .engine import RUNS_DIR, STEP_LENGTH
@@ -22,8 +23,17 @@ from .scenario import Scenario, ScenarioError, ScenarioRunner, find_scenario, li
 from .stream import ObservationStream
 
 FRAME_INTERVAL = 0.1    # at most one frame every 100 ms
-WEB_DIR = Path(__file__).resolve().parent.parent / "web" / "dist"      # built by: npm run build
 CLIENTS = {"web", "react", "unity"}     # origins accepted in /ws?client=...
+THIS_COMPUTER = {"localhost", "127.0.0.1", "::1"}
+CITY_FIELDS = ("vehicles", "flow", "traffic_lights", "sensors")      # most of a frame: useless without a map
+
+
+def from_this_computer(origin):
+    """A browser says which site opened the connection; Unity and Python programs send nothing."""
+    try:
+        return origin is None or urlsplit(origin).hostname in THIS_COMPUTER
+    except ValueError:
+        return False
 
 
 class SimulationController:
@@ -37,8 +47,11 @@ class SimulationController:
         self.engine = self.runner.engine
         self.city_map = self.engine.city_map()
         self.clients, self.commands = set(), asyncio.Queue()
+        self.origins = {}            # screen -> unity, react...
+        self.without_city = set()    # screens that asked for view=summary
         self.speed = min(20, max(1, int(os.environ.get("SPEED", 1))))
         self.paused = os.environ.get("PAUSED") == "1"
+        self.actual_speed = 0.0
         self.new_client = False      # a screen that has just connected needs a frame, even during a pause
         self.closing = set()        # asyncio only keeps weak references to its tasks
         self.reference = Reference()
@@ -67,14 +80,19 @@ class SimulationController:
                 "reference": self.reference.samples if state and state["reference_state"] == "ready" else []}
 
     def status(self):
-        """What the demo launcher needs to know: which simulation runs, and whether Kafka receives it."""
-        stream = self.engine.stream
-        return {"scenario_id": self.runner.scenario.id, "t": self.engine.time, "clients": len(self.clients),
-                "kafka": "off" if not stream else "ok" if stream.reachable else "unreachable"}
+        """For the demo launcher and the control centre: which simulation runs, and whether Kafka receives it."""
+        stream, scenario = self.engine.stream, self.runner.scenario
+        waiting = stream.waiting if stream else 0           # first: it also updates "reachable"
+        return {"scenario_id": scenario.id, "scenario": scenario.name, "t": self.engine.time,
+                "clock": scenario.start_time + self.engine.time, "paused": self.paused, "finished": self.runner.finished,
+                "speed": self.speed, "actual_speed": round(self.actual_speed, 1), "clients": len(self.clients),
+                "unity": sum(self.origins.get(client) == "unity" for client in self.clients),
+                "kafka": "off" if not stream else "ok" if stream.reachable else "unreachable",
+                "kafka_waiting": waiting}
 
     async def run(self):
         backlog, previous, force_frame = 0.0, time.perf_counter(), True    # backlog: simulated seconds still to run
-        measured_sim_time, measured_at, actual_speed = 0.0, previous, 0.0
+        measured_sim_time, measured_at = 0.0, previous
         while True:
             while not self.commands.empty():
                 await self.execute(*self.commands.get_nowait())
@@ -91,7 +109,7 @@ class SimulationController:
             if self.engine.time < measured_sim_time:    # the simulation was restarted
                 measured_sim_time, measured_at = 0.0, now
             if now - measured_at >= 1:
-                actual_speed = (self.engine.time - measured_sim_time) / (now - measured_at)
+                self.actual_speed = (self.engine.time - measured_sim_time) / (now - measured_at)
                 measured_sim_time, measured_at = self.engine.time, now
             self.reference.update()
             if self.new_client:
@@ -99,7 +117,7 @@ class SimulationController:
             if force_frame and self.clients:
                 frame = self.engine.frame()
                 scenario = self.runner.scenario
-                frame.update(speed=self.speed, actual_speed=round(actual_speed, 1), paused=self.paused,
+                frame.update(speed=self.speed, actual_speed=round(self.actual_speed, 1), paused=self.paused,
                              scenario=scenario.name, scenario_id=scenario.id, seed=scenario.seed, clock=scenario.start_time + self.engine.time,
                              finished=self.runner.finished, junction=self.junction_state())
                 await self.broadcast(frame)
@@ -108,9 +126,10 @@ class SimulationController:
 
     async def broadcast(self, message):
         text = json.dumps(message, separators=(",", ":"))
+        summary = json.dumps({k: v for k, v in message.items() if k not in CITY_FIELDS}, separators=(",", ":"))
         for client in list(self.clients):
             try:
-                await asyncio.wait_for(client.send_text(text), 1)
+                await asyncio.wait_for(client.send_text(summary if client in self.without_city else text), 1)
             except Exception:       # closed, or a browser tab put to sleep after a few minutes in the background
                 self.clients.discard(client)
                 closing = asyncio.create_task(self.close(client))
@@ -215,10 +234,16 @@ async def get_junction():
 
 @app.websocket("/ws")
 async def websocket_endpoint(socket: WebSocket):
+    if not from_this_computer(socket.headers.get("origin")):      # any site open in the browser could command the city
+        await socket.close(1008)
+        return
     await socket.accept()
     controller = app.state.controller
     client = socket.query_params.get("client")
     origin = client if client in CLIENTS else "unknown"
+    controller.origins[socket] = origin
+    if socket.query_params.get("view") == "summary":
+        controller.without_city.add(socket)
     controller.clients.add(socket)
     controller.new_client = True
     try:
@@ -230,15 +255,15 @@ async def websocket_endpoint(socket: WebSocket):
         pass
     finally:
         controller.clients.discard(socket)
+        controller.without_city.discard(socket)
+        controller.origins.pop(socket, None)
 
 
-if WEB_DIR.exists():
-    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
-else:       # Unity and the data do not need the page
-    @app.get("/")
-    def page_not_built():
-        return PlainTextResponse("La page web n'est pas construite. Dans le dossier web : npm install, puis npm run build. "
-                                 "Relancer ensuite le serveur.", status_code=503)
+@app.get("/")
+def no_page_here():
+    return PlainTextResponse("Le simulateur tourne. La page est celle du centre de contrôle : http://localhost:8002\n"
+                             "Pour la lancer : python -m control.server")
+
 
 if __name__ == "__main__":
     import uvicorn
