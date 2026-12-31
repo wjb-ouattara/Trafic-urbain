@@ -1,0 +1,7 @@
+wdir: ..
+outs:
+- path: data/training/training_table.csv
+  md5: 5124dc7bc5db5d5f4b9e5fcfbf619779
+  size: 55123463
+  isexec: true
+  hash: md5

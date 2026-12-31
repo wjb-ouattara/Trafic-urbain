@@ -1,0 +1,7 @@
+wdir: ..
+outs:
+- path: data/city
+  md5: 239b34b35b513059b40ce54ecd8489b4.dir
+  size: 80454477
+  nfiles: 12
+  hash: md5
