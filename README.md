@@ -218,6 +218,29 @@ other popular streets, in `data/other_habits/`, never mixed with the dataset: th
 most, and the error of the model grows by 7%. This moderate change stays **under the limits: no alarm**. Larger ones, invented in
 `tests/test_drift.py` (streets swapped, traffic doubled), are noticed.
 
+## Versions of the data and of the model (DVC)
+
+Git keeps the code; DVC keeps the days, the training table, the city and the model in use. Git only holds their fingerprints, in
+`versions/*.dvc`: each model can be found again with exactly the data it has learned from. Once, in WSL:
+
+```bash
+python3 -m venv ~/.venvs/dvc && ~/.venvs/dvc/bin/pip install -r versions/requirements.txt
+~/.venvs/dvc/bin/dvc remote add --local -d backup /mnt/d/traffic-backup       # optional second copy, in any folder
+```
+
+Then, for example after a successful chain in Airflow:
+
+```bash
+bash versions/manage.sh save            # one commit with the fingerprints, then the backup
+bash versions/manage.sh list
+bash versions/manage.sh back 1a2b3c4    # a commit of the list; "back HEAD" returns to the latest version
+```
+
+- `back` refuses to start if the present data are not saved. Stop Airflow and the live predictions first: they read these files.
+- Every version takes the size of what is new, about 85 MB per day, in `.dvc/cache` and again in the backup. A backup on the
+  same disk protects from a deletion, not from a broken disk.
+- The data are not on GitHub. Whoever copies the project can compute the same days again: same seed, same city, same SUMO.
+
 ## History of all the days (Spark)
 
 Grafana follows one simulation at a time. Spark summarises **all the days** of `data/dataset`: the usual, quiet and busy
@@ -360,6 +383,7 @@ The first line of `events.jsonl` holds the seed and `start_time`, the clock time
 - `jenkins/`: tests and construction of the 3D view
 - `airflow/`: the automatic chain (`dags/improve_model.py`) and its Docker image
 - `simulator/check_day.py`: accepts or sets aside a new day; `prediction/data_rules.py`: what correct data looks like
+- `versions/`: fingerprints of the data (DVC) and the script to save them or go back
 - `prediction/drift.py`: do the latest days still look like the known ones; `simulator/other_habits.py`: days to try it
 - `prediction/train.py`: the training of the notebook, without Colab; `prediction/release.py`: comparison and replacement
 - `unity/Assets/Traffic/`: 3D view (`Scripts`), scene creation menu (`Editor`) and tests (`Tests`)

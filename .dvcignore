@@ -1,0 +1,5 @@
+# Days being simulated or refused, and models that are not in use
+/data/dataset/unfinished
+/data/dataset/rejected
+/data/model/candidate
+/data/model/previous
